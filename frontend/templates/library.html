@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bibliothèque - Ma Veille Personnalisée</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ma Veille Personnalisée</h1>
+            <nav>
+                <a href="/">Accueil</a>
+                <a href="/add">Ajouter</a>
+                <a href="/library" class="active">Bibliothèque</a>
+                <a href="/subjects">Mes Sujets</a>
+                <a href="/recommendations">Recommandations</a>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="library-section">
+                <div class="filters">
+                    <h2>Bibliothèque</h2>
+                    <div class="filter-group">
+                        <select id="type-filter">
+                            <option value="">Tous les types</option>
+                            <option value="article">Articles</option>
+                            <option value="video">Vidéos</option>
+                            <option value="book">Livres</option>
+                            <option value="paper">Papiers scientifiques</option>
+                            <option value="other">Autres</option>
+                        </select>
+                        
+                        <select id="tag-filter">
+                            <option value="">Tous les tags</option>
+                            <!-- Les tags seront chargés dynamiquement -->
+                        </select>
+                        
+                        <input type="text" id="search-filter" placeholder="Rechercher...">
+                    </div>
+                </div>
+                
+                <div class="content-grid" id="content-grid">
+                    <!-- Les contenus seront chargés dynamiquement -->
+                    <div class="loading">Chargement en cours...</div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>© 2024 - Ma Veille Personnalisée | <a href="/rgpd">RGPD</a></p>
+        </footer>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

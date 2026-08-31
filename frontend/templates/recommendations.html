@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommandations - Ma Veille Personnalisée</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ma Veille Personnalisée</h1>
+            <nav>
+                <a href="/">Accueil</a>
+                <a href="/add">Ajouter</a>
+                <a href="/library">Bibliothèque</a>
+                <a href="/subjects">Mes Sujets</a>
+                <a href="/recommendations" class="active">Recommandations</a>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="recommendations-section">
+                <h2>Recommandations personnalisées</h2>
+                <p class="subtitle">Basées sur vos centres d'intérêt et vos lacunes</p>
+                
+                <div class="recommendation-filters">
+                    <select id="recommendation-type">
+                        <option value="all">Toutes les recommandations</option>
+                        <option value="similar">Contenus similaires</option>
+                        <option value="gaps">Pour combler vos lacunes</option>
+                        <option value="popular">Populaires dans vos sujets</option>
+                    </select>
+                    
+                    <button id="refresh-recommendations" class="btn">Rafraîchir</button>
+                </div>
+                
+                <div class="recommendation-list" id="recommendation-list">
+                    <!-- Les recommandations seront chargées dynamiquement -->
+                    <div class="loading">Analyse de vos intérêts en cours...</div>
+                </div>
+                
+                <div class="no-recommendations" id="no-recommendations" style="display: none;">
+                    <p>📭 Aucune recommandation pour le moment.</p>
+                    <p>Ajoutez plus de contenus pour que nous puissions mieux comprendre vos centres d'intérêt !</p>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>© 2024 - Ma Veille Personnalisée | <a href="/rgpd">RGPD</a></p>
+        </footer>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

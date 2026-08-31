@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajouter un contenu - Ma Veille Personnalisée</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ma Veille Personnalisée</h1>
+            <nav>
+                <a href="/">Accueil</a>
+                <a href="/add" class="active">Ajouter</a>
+                <a href="/library">Bibliothèque</a>
+                <a href="/subjects">Mes Sujets</a>
+                <a href="/recommendations">Recommandations</a>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="form-section">
+                <h2>Ajouter un nouveau contenu</h2>
+                <form id="content-form" class="content-form">
+                    <div class="form-group">
+                        <label for="title">Titre *</label>
+                        <input type="text" id="title" name="title" required placeholder="Ex: Introduction à la physique quantique">
+                        <span class="error" id="title-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="url">URL (optionnel)</label>
+                        <input type="url" id="url" name="url" placeholder="https://exemple.com/article">
+                        <span class="error" id="url-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="type">Type de contenu *</label>
+                        <select id="type" name="type" required>
+                            <option value="" disabled selected>Sélectionnez un type</option>
+                            <option value="article">Article</option>
+                            <option value="video">Vidéo</option>
+                            <option value="book">Livre</option>
+                            <option value="paper">Papier scientifique</option>
+                            <option value="other">Autre</option>
+                        </select>
+                        <span class="error" id="type-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description (optionnel)</label>
+                        <textarea id="description" name="description" rows="3" placeholder="Résumé ou notes sur ce contenu..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tags">Tags (optionnel)</label>
+                        <input type="text" id="tags" name="tags" placeholder="Séparés par des virgules: physique, quantique, science">
+                        <p class="hint">Séparés par des virgules. Ex: physique, quantique, science</p>
+                        <span class="error" id="tags-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="file">Fichier (optionnel)</label>
+                        <input type="file" id="file" name="file" accept=".pdf,.txt,.epub,.md">
+                        <span class="error" id="file-error"></span>
+                    </div>
+                    
+                    <button type="submit" class="btn">Ajouter le contenu</button>
+                </form>
+                
+                <div id="success-message" class="success-message" style="display: none;">
+                    Contenu ajouté avec succès !
+                    <a href="/library">Voir ma bibliothèque</a>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>© 2024 - Ma Veille Personnalisée | <a href="/rgpd">RGPD</a></p>
+        </footer>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

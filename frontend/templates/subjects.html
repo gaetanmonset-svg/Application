@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Sujets - Ma Veille Personnalisée</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ma Veille Personnalisée</h1>
+            <nav>
+                <a href="/">Accueil</a>
+                <a href="/add">Ajouter</a>
+                <a href="/library">Bibliothèque</a>
+                <a href="/subjects" class="active">Mes Sujets</a>
+                <a href="/recommendations">Recommandations</a>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="subjects-section">
+                <h2>Mes Sujets et Lacunes</h2>
+                
+                <div class="knowledge-overview">
+                    <div class="knowledge-card">
+                        <h3>Niveau de connaissance moyen</h3>
+                        <div class="progress-bar">
+                            <div id="avg-knowledge" class="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <p id="avg-knowledge-text">0%</p>
+                    </div>
+                </div>
+                
+                <div class="subjects-grid">
+                    <div class="subject-category">
+                        <h3>📚 Sujets maîtrisés (>70%)</h3>
+                        <div id="mastered-subjects" class="tag-cloud">
+                            <!-- Chargé dynamiquement -->
+                        </div>
+                    </div>
+                    
+                    <div class="subject-category">
+                        <h3>🎯 Sujets en cours (30-70%)</h3>
+                        <div id="learning-subjects" class="tag-cloud">
+                            <!-- Chargé dynamiquement -->
+                        </div>
+                    </div>
+                    
+                    <div class="subject-category">
+                        <h3>⚠️ Lacunes à combler (<30%)</h3>
+                        <div id="gap-subjects" class="tag-cloud">
+                            <!-- Chargé dynamiquement -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="subject-actions">
+                    <h3>Actions</h3>
+                    <button id="refresh-knowledge" class="btn">Rafraîchir l'analyse</button>
+                    <button id="suggest-improvements" class="btn">Suggérer des améliorations</button>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>© 2024 - Ma Veille Personnalisée | <a href="/rgpd">RGPD</a></p>
+        </footer>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

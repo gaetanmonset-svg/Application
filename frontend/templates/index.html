@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ma Veille Personnalisée</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ma Veille Personnalisée</h1>
+            <nav>
+                <a href="/" class="active">Accueil</a>
+                <a href="/add">Ajouter</a>
+                <a href="/library">Bibliothèque</a>
+                <a href="/subjects">Mes Sujets</a>
+                <a href="/recommendations">Recommandations</a>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="hero">
+                <h2>Bienvenue dans votre espace de veille intelligente</h2>
+                <p>Ajoutez des contenus, explorez vos sujets, et découvrez des recommandations personnalisées.</p>
+                <a href="/add" class="btn">Ajouter un contenu</a>
+            </section>
+            
+            <section class="stats">
+                <div class="stat-card">
+                    <h3>Contenus</h3>
+                    <p id="content-count">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Sujets</h3>
+                    <p id="tag-count">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Lacunes</h3>
+                    <p id="gap-count">0</p>
+                </div>
+            </section>
+            
+            <section class="recent-contents">
+                <h2>Contenus récents</h2>
+                <div id="recent-contents-list" class="content-list">
+                    <!-- Les contenus seront chargés dynamiquement -->
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>© 2024 - Ma Veille Personnalisée | <a href="/rgpd">RGPD</a></p>
+        </footer>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Environnement
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Base de données locale
+/data/
+!/data/.gitkeep
+
+# Fichiers uploadés (RGPD: ne pas versionner)
+/data/uploads/
+!/data/uploads/.gitkeep
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Frontend (si on utilise Node.js plus tard)
+node_modules/
+npm-debug.log*
+
+# Tests
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/

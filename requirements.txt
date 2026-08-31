@@ -1,0 +1,22 @@
+# Backend
+Flask==3.0.0
+Flask-CORS==4.0.0
+python-dotenv==1.0.0
+
+# Database
+SQLAlchemy==2.0.23
+
+# NLP (pour l'analyse de texte)
+spacy==3.7.2
+
+# Recommandations (similarité)
+scikit-learn==1.4.0
+
+# Data processing (pour RGPD/export)
+pandas==2.1.4
+
+# HTTP requests (pour APIs externes)
+requests==2.31.0
+
+# Pour le frontend (optionnel, si on utilise Jinja2)
+Jinja2==3.1.3

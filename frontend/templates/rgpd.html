@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGPD - Ma Veille Personnalisée</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ma Veille Personnalisée</h1>
+            <nav>
+                <a href="/">Accueil</a>
+                <a href="/add">Ajouter</a>
+                <a href="/library">Bibliothèque</a>
+                <a href="/subjects">Mes Sujets</a>
+                <a href="/recommendations">Recommandations</a>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="rgpd-section">
+                <h2>🔒 Protection des Données (RGPD)</h2>
+                
+                <div class="rgpd-info">
+                    <h3>Vos droits</h3>
+                    <p>Conformément au Règlement Général sur la Protection des Données (RGPD), vous disposez des droits suivants :</p>
+                    
+                    <ul>
+                        <li><strong>Droit d'accès</strong> : Vous pouvez accéder à toutes vos données personnelles stockées dans cette application.</li>
+                        <li><strong>Droit de rectification</strong> : Vous pouvez corriger ou mettre à jour vos données.</li>
+                        <li><strong>Droit à l'oubli</strong> : Vous pouvez demander la suppression de toutes vos données.</li>
+                        <li><strong>Droit à la portabilité</strong> : Vous pouvez exporter vos données dans un format standard.</li>
+                    </ul>
+                    
+                    <p>Cette application <strong>ne stocke aucune donnée sur des serveurs externes</strong>. Toutes vos données restent locales sur votre machine.</p>
+                </div>
+                
+                <div class="rgpd-actions">
+                    <h3>Actions RGPD</h3>
+                    
+                    <div class="action-card">
+                        <h4>📥 Exporter mes données</h4>
+                        <p>Téléchargez toutes vos données au format JSON ou CSV.</p>
+                        <div class="export-options">
+                            <button id="export-json" class="btn">Exporter en JSON</button>
+                            <button id="export-csv" class="btn">Exporter en CSV</button>
+                        </div>
+                    </div>
+                    
+                    <div class="action-card warning">
+                        <h4>🗑️ Supprimer toutes mes données</h4>
+                        <p>Cette action est <strong>irréversible</strong>. Toutes vos données seront supprimées définitivement.</p>
+                        <button id="delete-all" class="btn btn-danger">Supprimer tout</button>
+                    </div>
+                </div>
+                
+                <div id="confirmation-modal" class="modal" style="display: none;">
+                    <div class="modal-content">
+                        <h3>⚠️ Confirmer la suppression</h3>
+                        <p>Êtes-vous sûr de vouloir supprimer <strong>toutes vos données</strong> ?</p>
+                        <p>Cette action ne peut pas être annulée.</p>
+                        <div class="modal-actions">
+                            <button id="cancel-delete" class="btn">Annuler</button>
+                            <button id="confirm-delete" class="btn btn-danger">Confirmer</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="export-modal" class="modal" style="display: none;">
+                    <div class="modal-content">
+                        <h3>✅ Données exportées</h3>
+                        <p>Vos données ont été exportées. Copiez le contenu ci-dessous :</p>
+                        <textarea id="export-data" rows="10" readonly></textarea>
+                        <div class="modal-actions">
+                            <button id="close-export" class="btn">Fermer</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>© 2024 - Ma Veille Personnalisée | <a href="/rgpd">RGPD</a></p>
+        </footer>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
