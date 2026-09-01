@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mes Sujets - Ma Veille Personnalisée</title>
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
@@ -20,12 +21,13 @@
         </header>
         
         <main>
-            <section class="subjects-section">
-                <h2>Mes Sujets et Lacunes</h2>
+            <section class="subjects-section fade-in">
+                <h2><i class="fas fa-brain"></i> Mes Sujets et Lacunes</h2>
+                <p>Visualisez vos centres d'intérêt et identifiez les domaines à explorer.</p>
                 
                 <div class="knowledge-overview">
                     <div class="knowledge-card">
-                        <h3>Niveau de connaissance moyen</h3>
+                        <h3><i class="fas fa-chart-line"></i> Niveau de connaissance moyen</h3>
                         <div class="progress-bar">
                             <div id="avg-knowledge" class="progress-fill" style="width: 0%"></div>
                         </div>
@@ -35,31 +37,31 @@
                 
                 <div class="subjects-grid">
                     <div class="subject-category">
-                        <h3>📚 Sujets maîtrisés (>70%)</h3>
+                        <h3>🌳 Sujets maîtrisés (>70%)</h3>
                         <div id="mastered-subjects" class="tag-cloud">
-                            <!-- Chargé dynamiquement -->
+                            <p class="text-center text-lighter">Aucun sujet maîtrisé pour le moment.</p>
                         </div>
                     </div>
                     
                     <div class="subject-category">
-                        <h3>🎯 Sujets en cours (30-70%)</h3>
+                        <h3>🌱 Sujets en cours (30-70%)</h3>
                         <div id="learning-subjects" class="tag-cloud">
-                            <!-- Chargé dynamiquement -->
+                            <p class="text-center text-lighter">Aucun sujet en cours.</p>
                         </div>
                     </div>
                     
                     <div class="subject-category">
                         <h3>⚠️ Lacunes à combler (<30%)</h3>
                         <div id="gap-subjects" class="tag-cloud">
-                            <!-- Chargé dynamiquement -->
+                            <p class="text-center text-lighter">Aucune lacune détectée.</p>
                         </div>
                     </div>
                 </div>
                 
                 <div class="subject-actions">
-                    <h3>Actions</h3>
-                    <button id="refresh-knowledge" class="btn">Rafraîchir l'analyse</button>
-                    <button id="suggest-improvements" class="btn">Suggérer des améliorations</button>
+                    <button id="refresh-knowledge" class="btn btn-outline">
+                        <i class="fas fa-sync-alt"></i> Rafraîchir l'analyse
+                    </button>
                 </div>
             </section>
         </main>

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recommandations - Ma Veille Personnalisée</title>
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
@@ -20,29 +21,37 @@
         </header>
         
         <main>
-            <section class="recommendations-section">
-                <h2>Recommandations personnalisées</h2>
-                <p class="subtitle">Basées sur vos centres d'intérêt et vos lacunes</p>
+            <section class="recommendations-section fade-in">
+                <h2><i class="fas fa-lightbulb"></i> Recommandations personnalisées</h2>
+                <p class="subtitle">Découvrez du contenu qui correspond à vos centres d'intérêt.</p>
                 
                 <div class="recommendation-filters">
                     <select id="recommendation-type">
                         <option value="all">Toutes les recommandations</option>
                         <option value="similar">Contenus similaires</option>
                         <option value="gaps">Pour combler vos lacunes</option>
-                        <option value="popular">Populaires dans vos sujets</option>
                     </select>
                     
-                    <button id="refresh-recommendations" class="btn">Rafraîchir</button>
+                    <button id="refresh-recommendations" class="btn btn-outline">
+                        <i class="fas fa-sync-alt"></i> Rafraîchir
+                    </button>
                 </div>
                 
                 <div class="recommendation-list" id="recommendation-list">
-                    <!-- Les recommandations seront chargées dynamiquement -->
-                    <div class="loading">Analyse de vos intérêts en cours...</div>
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Analyse de vos intérêts en cours...
+                    </div>
                 </div>
                 
-                <div class="no-recommendations" id="no-recommendations" style="display: none;">
-                    <p>📭 Aucune recommandation pour le moment.</p>
-                    <p>Ajoutez plus de contenus pour que nous puissions mieux comprendre vos centres d'intérêt !</p>
+                <div class="no-recommendations hidden" id="no-recommendations">
+                    <div class="text-center">
+                        <i class="fas fa-seedling fa-3x mb-2" style="color: var(--primary-light);"></i>
+                        <h3>🌱 Votre jardin de connaissances est vide</h3>
+                        <p>Ajoutez plus de contenus pour que nous puissions vous suggérer des éléments pertinents !</p>
+                        <a href="/add" class="btn mt-2">
+                            <i class="fas fa-plus-circle"></i> Ajouter un contenu
+                        </a>
+                    </div>
                 </div>
             </section>
         </main>

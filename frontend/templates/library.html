@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bibliothèque - Ma Veille Personnalisée</title>
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
@@ -22,29 +23,30 @@
         <main>
             <section class="library-section">
                 <div class="filters">
-                    <h2>Bibliothèque</h2>
+                    <h2><i class="fas fa-book-open"></i> Bibliothèque</h2>
                     <div class="filter-group">
                         <select id="type-filter">
                             <option value="">Tous les types</option>
-                            <option value="article">Articles</option>
-                            <option value="video">Vidéos</option>
-                            <option value="book">Livres</option>
-                            <option value="paper">Papiers scientifiques</option>
-                            <option value="other">Autres</option>
+                            <option value="article">📰 Articles</option>
+                            <option value="video">🎥 Vidéos</option>
+                            <option value="book">📖 Livres</option>
+                            <option value="paper">📄 Papiers scientifiques</option>
+                            <option value="podcast">🎙️ Podcasts</option>
+                            <option value="other">📦 Autres</option>
                         </select>
                         
                         <select id="tag-filter">
                             <option value="">Tous les tags</option>
-                            <!-- Les tags seront chargés dynamiquement -->
                         </select>
                         
-                        <input type="text" id="search-filter" placeholder="Rechercher...">
+                        <input type="text" id="search-filter" placeholder="🔍 Rechercher...">
                     </div>
                 </div>
                 
                 <div class="content-grid" id="content-grid">
-                    <!-- Les contenus seront chargés dynamiquement -->
-                    <div class="loading">Chargement en cours...</div>
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Chargement de votre bibliothèque...
+                    </div>
                 </div>
             </section>
         </main>

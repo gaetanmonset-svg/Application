@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ajouter un contenu - Ma Veille Personnalisée</title>
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
@@ -20,57 +21,66 @@
         </header>
         
         <main>
-            <section class="form-section">
-                <h2>Ajouter un nouveau contenu</h2>
+            <section class="form-section fade-in">
+                <h2><i class="fas fa-seedling"></i> Ajouter un nouveau contenu</h2>
+                <p>Partagez ce qui vous inspire et laissez l'application organiser le reste.</p>
+                
                 <form id="content-form" class="content-form">
                     <div class="form-group">
-                        <label for="title">Titre *</label>
-                        <input type="text" id="title" name="title" required placeholder="Ex: Introduction à la physique quantique">
+                        <label for="title"><i class="fas fa-heading"></i> Titre *</label>
+                        <input type="text" id="title" name="title" required 
+                               placeholder="Ex: Introduction à la permaculture">
                         <span class="error" id="title-error"></span>
                     </div>
                     
                     <div class="form-group">
-                        <label for="url">URL (optionnel)</label>
-                        <input type="url" id="url" name="url" placeholder="https://exemple.com/article">
+                        <label for="url"><i class="fas fa-link"></i> URL (optionnel)</label>
+                        <input type="url" id="url" name="url" 
+                               placeholder="https://exemple.com/article">
                         <span class="error" id="url-error"></span>
                     </div>
                     
                     <div class="form-group">
-                        <label for="type">Type de contenu *</label>
+                        <label for="type"><i class="fas fa-tag"></i> Type de contenu *</label>
                         <select id="type" name="type" required>
                             <option value="" disabled selected>Sélectionnez un type</option>
-                            <option value="article">Article</option>
-                            <option value="video">Vidéo</option>
-                            <option value="book">Livre</option>
-                            <option value="paper">Papier scientifique</option>
-                            <option value="other">Autre</option>
+                            <option value="article">📰 Article</option>
+                            <option value="video">🎥 Vidéo</option>
+                            <option value="book">📖 Livre</option>
+                            <option value="paper">📄 Papier scientifique</option>
+                            <option value="podcast">🎙️ Podcast</option>
+                            <option value="other">📦 Autre</option>
                         </select>
                         <span class="error" id="type-error"></span>
                     </div>
                     
                     <div class="form-group">
-                        <label for="description">Description (optionnel)</label>
-                        <textarea id="description" name="description" rows="3" placeholder="Résumé ou notes sur ce contenu..."></textarea>
+                        <label for="description"><i class="fas fa-align-left"></i> Description (optionnel)</label>
+                        <textarea id="description" name="description" rows="4" 
+                                  placeholder="Résumé ou notes sur ce contenu..."></textarea>
                     </div>
                     
                     <div class="form-group">
-                        <label for="tags">Tags (optionnel)</label>
-                        <input type="text" id="tags" name="tags" placeholder="Séparés par des virgules: physique, quantique, science">
-                        <p class="hint">Séparés par des virgules. Ex: physique, quantique, science</p>
+                        <label for="tags"><i class="fas fa-tags"></i> Tags (optionnel)</label>
+                        <input type="text" id="tags" name="tags" 
+                               placeholder="Ex: écologie, permaculture, développement durable">
+                        <p class="hint">Séparés par des virgules</p>
                         <span class="error" id="tags-error"></span>
                     </div>
                     
                     <div class="form-group">
-                        <label for="file">Fichier (optionnel)</label>
-                        <input type="file" id="file" name="file" accept=".pdf,.txt,.epub,.md">
-                        <span class="error" id="file-error"></span>
+                        <label for="source"><i class="fas fa-database"></i> Source (optionnel)</label>
+                        <input type="text" id="source" name="source" 
+                               placeholder="Ex: YouTube, arXiv, mon blog">
                     </div>
                     
-                    <button type="submit" class="btn">Ajouter le contenu</button>
+                    <button type="submit" class="btn btn-accent">
+                        <i class="fas fa-save"></i> Ajouter le contenu
+                    </button>
                 </form>
                 
-                <div id="success-message" class="success-message" style="display: none;">
-                    Contenu ajouté avec succès !
+                <div id="success-message" class="success-message hidden">
+                    <i class="fas fa-check-circle"></i> Contenu ajouté avec succès !
                     <a href="/library">Voir ma bibliothèque</a>
                 </div>
             </section>

@@ -26,10 +26,56 @@ init_db()
 
 @app.route('/')
 def index():
-    """Page d'accueil (redirige vers le frontend)."""
+    """Page d'accueil."""
     return send_from_directory(
         os.path.join(os.path.dirname(__file__), '../frontend/templates'),
         'index.html'
+    )
+
+
+# Routes pour servir les pages HTML statiques
+@app.route('/add')
+def add_page():
+    """Page d'ajout de contenu."""
+    return send_from_directory(
+        os.path.join(os.path.dirname(__file__), '../frontend/templates'),
+        'add.html'
+    )
+
+
+@app.route('/library')
+def library_page():
+    """Page de la bibliothèque."""
+    return send_from_directory(
+        os.path.join(os.path.dirname(__file__), '../frontend/templates'),
+        'library.html'
+    )
+
+
+@app.route('/subjects')
+def subjects_page():
+    """Page des sujets et lacunes."""
+    return send_from_directory(
+        os.path.join(os.path.dirname(__file__), '../frontend/templates'),
+        'subjects.html'
+    )
+
+
+@app.route('/recommendations')
+def recommendations_page():
+    """Page des recommandations."""
+    return send_from_directory(
+        os.path.join(os.path.dirname(__file__), '../frontend/templates'),
+        'recommendations.html'
+    )
+
+
+@app.route('/rgpd')
+def rgpd_page():
+    """Page RGPD."""
+    return send_from_directory(
+        os.path.join(os.path.dirname(__file__), '../frontend/templates'),
+        'rgpd.html'
     )
 
 

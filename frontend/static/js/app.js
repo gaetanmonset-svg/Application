@@ -48,6 +48,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Initialiser la navigation
     initNavigation();
+    
+    // Masquer les modals par défaut
+    hideAllModals();
 });
 
 /**
@@ -576,11 +579,11 @@ function initRGPDPage() {
     
     if (deleteAllBtn && modal && cancelBtn && confirmBtn) {
         deleteAllBtn.addEventListener('click', () => {
-            modal.style.display = 'flex';
+            showModal('confirmation-modal');
         });
         
         cancelBtn.addEventListener('click', () => {
-            modal.style.display = 'none';
+            hideAllModals();
         });
         
         confirmBtn.addEventListener('click', async () => {
@@ -593,7 +596,7 @@ function initRGPDPage() {
                     body: JSON.stringify({ confirm: true })
                 });
                 
-                modal.style.display = 'none';
+                hideAllModals();
                 showSuccess('Toutes vos données ont été supprimées.');
                 
                 // Rediriger vers la page d'accueil après suppression
@@ -603,8 +606,16 @@ function initRGPDPage() {
             } catch (error) {
                 console.error('Erreur lors de la suppression:', error);
                 showError('Impossible de supprimer les données.');
-                modal.style.display = 'none';
+                hideAllModals();
             }
+        });
+    }
+    
+    // Modal d'export
+    const closeExportBtn = document.getElementById('close-export');
+    if (closeExportBtn) {
+        closeExportBtn.addEventListener('click', () => {
+            hideAllModals();
         });
     }
 }
@@ -631,7 +642,7 @@ async function exportData(format) {
                     ).join('');
             }
             
-            exportModal.style.display = 'flex';
+            showModal('export-modal');
         }
         
         if (closeBtn) {
@@ -651,29 +662,22 @@ async function exportData(format) {
 function showError(message) {
     const errorElement = document.createElement('div');
     errorElement.className = 'error-message';
-    errorElement.textContent = message;
+    errorElement.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
     errorElement.style.cssText = `
         position: fixed;
         bottom: 20px;
         right: 20px;
-        background-color: #dc3545;
+        background-color: var(--danger);
         color: white;
-        padding: 15px;
-        border-radius: 8px;
+        padding: 15px 20px;
+        border-radius: var(--border-radius-sm);
         box-shadow: 0 2px 10px rgba(0,0,0,0.2);
         z-index: 1000;
         animation: slideIn 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
     `;
-    
-    // Ajouter une animation CSS
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-    `;
-    document.head.appendChild(style);
     
     document.body.appendChild(errorElement);
     
@@ -689,18 +693,21 @@ function showError(message) {
 function showSuccess(message) {
     const successElement = document.createElement('div');
     successElement.className = 'success-message';
-    successElement.textContent = message;
+    successElement.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
     successElement.style.cssText = `
         position: fixed;
         bottom: 20px;
         right: 20px;
-        background-color: #28a745;
+        background-color: var(--success);
         color: white;
-        padding: 15px;
-        border-radius: 8px;
+        padding: 15px 20px;
+        border-radius: var(--border-radius-sm);
         box-shadow: 0 2px 10px rgba(0,0,0,0.2);
         z-index: 1000;
         animation: slideIn 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
     `;
     
     document.body.appendChild(successElement);
@@ -709,6 +716,26 @@ function showSuccess(message) {
     setTimeout(() => {
         successElement.remove();
     }, 5000);
+}
+
+/**
+ * Cache toutes les modales
+ */
+function hideAllModals() {
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(modal => {
+        modal.classList.add('hidden');
+    });
+}
+
+/**
+ * Affiche une modale
+ */
+function showModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('hidden');
+    }
 }
 
 /**

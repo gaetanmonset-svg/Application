@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RGPD - Ma Veille Personnalisée</title>
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
@@ -20,61 +21,77 @@
         </header>
         
         <main>
-            <section class="rgpd-section">
-                <h2>🔒 Protection des Données (RGPD)</h2>
+            <section class="rgpd-section fade-in">
+                <h2><i class="fas fa-shield-alt"></i> Protection des Données (RGPD)</h2>
                 
                 <div class="rgpd-info">
-                    <h3>Vos droits</h3>
-                    <p>Conformément au Règlement Général sur la Protection des Données (RGPD), vous disposez des droits suivants :</p>
+                    <h3><i class="fas fa-info-circle"></i> Vos droits</h3>
+                    <p>Conformément au <strong>Règlement Général sur la Protection des Données (RGPD)</strong>, vous disposez des droits suivants :</p>
                     
                     <ul>
-                        <li><strong>Droit d'accès</strong> : Vous pouvez accéder à toutes vos données personnelles stockées dans cette application.</li>
-                        <li><strong>Droit de rectification</strong> : Vous pouvez corriger ou mettre à jour vos données.</li>
-                        <li><strong>Droit à l'oubli</strong> : Vous pouvez demander la suppression de toutes vos données.</li>
-                        <li><strong>Droit à la portabilité</strong> : Vous pouvez exporter vos données dans un format standard.</li>
+                        <li><strong><i class="fas fa-eye"></i> Droit d'accès</strong> : Vous pouvez accéder à toutes vos données personnelles stockées dans cette application.</li>
+                        <li><strong><i class="fas fa-edit"></i> Droit de rectification</strong> : Vous pouvez corriger ou mettre à jour vos données.</li>
+                        <li><strong><i class="fas fa-trash"></i> Droit à l'oubli</strong> : Vous pouvez demander la suppression de toutes vos données.</li>
+                        <li><strong><i class="fas fa-share"></i> Droit à la portabilité</strong> : Vous pouvez exporter vos données dans un format standard.</li>
                     </ul>
                     
-                    <p>Cette application <strong>ne stocke aucune donnée sur des serveurs externes</strong>. Toutes vos données restent locales sur votre machine.</p>
+                    <p>
+                        <i class="fas fa-lock"></i> 
+                        Cette application <strong>ne stocke aucune donnée sur des serveurs externes</strong>. 
+                        Toutes vos données restent locales sur votre machine.
+                    </p>
                 </div>
                 
                 <div class="rgpd-actions">
-                    <h3>Actions RGPD</h3>
-                    
                     <div class="action-card">
-                        <h4>📥 Exporter mes données</h4>
+                        <h4><i class="fas fa-download"></i> Exporter mes données</h4>
                         <p>Téléchargez toutes vos données au format JSON ou CSV.</p>
                         <div class="export-options">
-                            <button id="export-json" class="btn">Exporter en JSON</button>
-                            <button id="export-csv" class="btn">Exporter en CSV</button>
+                            <button id="export-json" class="btn btn-accent">
+                                <i class="fas fa-file-code"></i> Exporter en JSON
+                            </button>
+                            <button id="export-csv" class="btn btn-accent">
+                                <i class="fas fa-file-csv"></i> Exporter en CSV
+                            </button>
                         </div>
                     </div>
                     
                     <div class="action-card warning">
-                        <h4>🗑️ Supprimer toutes mes données</h4>
+                        <h4><i class="fas fa-exclamation-triangle"></i> Supprimer toutes mes données</h4>
                         <p>Cette action est <strong>irréversible</strong>. Toutes vos données seront supprimées définitivement.</p>
-                        <button id="delete-all" class="btn btn-danger">Supprimer tout</button>
+                        <button id="delete-all" class="btn btn-danger">
+                            <i class="fas fa-trash-alt"></i> Supprimer tout
+                        </button>
                     </div>
                 </div>
                 
-                <div id="confirmation-modal" class="modal" style="display: none;">
+                <!-- Modal de confirmation pour la suppression -->
+                <div id="confirmation-modal" class="modal hidden">
                     <div class="modal-content">
-                        <h3>⚠️ Confirmer la suppression</h3>
+                        <h3><i class="fas fa-exclamation-circle"></i> Confirmer la suppression</h3>
                         <p>Êtes-vous sûr de vouloir supprimer <strong>toutes vos données</strong> ?</p>
                         <p>Cette action ne peut pas être annulée.</p>
                         <div class="modal-actions">
-                            <button id="cancel-delete" class="btn">Annuler</button>
-                            <button id="confirm-delete" class="btn btn-danger">Confirmer</button>
+                            <button id="cancel-delete" class="btn btn-outline">
+                                <i class="fas fa-times"></i> Annuler
+                            </button>
+                            <button id="confirm-delete" class="btn btn-danger">
+                                <i class="fas fa-check"></i> Confirmer
+                            </button>
                         </div>
                     </div>
                 </div>
                 
-                <div id="export-modal" class="modal" style="display: none;">
+                <!-- Modal pour l'export -->
+                <div id="export-modal" class="modal hidden">
                     <div class="modal-content">
-                        <h3>✅ Données exportées</h3>
+                        <h3><i class="fas fa-check-circle"></i> Données exportées</h3>
                         <p>Vos données ont été exportées. Copiez le contenu ci-dessous :</p>
                         <textarea id="export-data" rows="10" readonly></textarea>
                         <div class="modal-actions">
-                            <button id="close-export" class="btn">Fermer</button>
+                            <button id="close-export" class="btn btn-outline">
+                                <i class="fas fa-times"></i> Fermer
+                            </button>
                         </div>
                     </div>
                 </div>
