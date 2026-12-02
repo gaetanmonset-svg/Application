@@ -21,7 +21,7 @@ def test_meta_contains_branding_refs_and_enums(client):
 
 def test_theme_css_uses_palette(client):
     css = client.get("/theme.css").get_data(as_text=True)
-    assert "--primary:#1a3d8f" in css and "linear-gradient" in css
+    assert "--primary:#1747c9" in css and "linear-gradient" in css
 
 
 def test_index_and_spa_fallback(client):

@@ -8,13 +8,13 @@
     "logo_text": "PhLAM",
     "logo_url": null,
     "palette": {
-      "ink": "#0b1d3a",
-      "primary": "#1a3d8f",
+      "ink": "#121619",
+      "primary": "#1747c9",
       "primary_ink": "#ffffff",
-      "accent": "#e8590c",
-      "bg": "#f4f6fa",
+      "accent": "#0f3a9e",
+      "bg": "#ffffff",
       "surface": "#ffffff",
-      "spectrum": ["#6d3fd1", "#1a3d8f", "#0c8599", "#2b8a3e", "#f59f00", "#e8590c", "#c2255c"]
+      "spectrum": ["#1747c9", "#1747c9"]
     }
   },
   "settings": {

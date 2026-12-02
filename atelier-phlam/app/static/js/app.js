@@ -296,9 +296,6 @@
     });
     return html`
       <section class="hero">
-        <svg class="waves" viewBox="0 0 420 160" aria-hidden="true">
-          ${[0, 1, 2, 3, 4].map((k) => raw(`<path d="M0 ${80 + k * 6} ${Array.from({ length: 22 }, (_, i) => `Q ${i * 20 + 10} ${80 + k * 6 + (i % 2 ? -1 : 1) * (40 - k * 7)} ${(i + 1) * 20} ${80 + k * 6}`).join(" ")}" fill="none" stroke="${esc(b.palette.spectrum[k % b.palette.spectrum.length])}" stroke-width="2"/>`))}
-        </svg>
         <div class="eyebrow">${b.org_short} · ${b.org_parent}</div>
         <h1>${b.app_name}</h1>
         <p>${b.tagline}</p>

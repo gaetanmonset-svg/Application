@@ -91,10 +91,11 @@ Si `waitress` est installé (il l'est via `requirements.txt`), il sert l'applica
 
 Les référentiels du JSON ne sont **insérés qu'une fois**, dans une base vide ou pour les codes absents. Ensuite, c'est l'interface qui fait foi.
 
-## Système visuel « Spectre »
+## Système visuel « Laboratoire clair »
 
-- **Bandeau encre** bleu nuit, rappel institutionnel CNRS / université.
-- **Filet spectral** sous le bandeau, sur les cartes clés et dans le logo : le spectre lumineux, signature d'un laboratoire de physique des lasers.
+- Fond blanc, texte noir et **un seul bleu** (`#1747c9`) pour les actions et la navigation : l'interface s'efface derrière les données.
+- Police **IBM Plex Sans** (et Plex Mono pour les références), embarquée dans `app/static/fonts/` sous licence SIL OFL : aucun appel réseau, compatible intranet isolé.
+- Libellés en casse normale, cartes à filet fin sans ombre, menu latéral gris clair.
 - **Une couleur par équipe** : pastilles, bordures des cartes Kanban, graphiques.
 - Logo-marque original (orbites atomiques). Ce n'est **pas** le logo officiel PhLAM / CNRS ; pour utiliser les logos officiels, renseignez `logo_url`.
 - Mode clair / sombre, responsive (mobile, tablette), styles d'impression.
