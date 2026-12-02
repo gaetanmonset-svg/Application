@@ -315,7 +315,7 @@ def test_demo_seed_not_applied_twice(tmp_path):
 def test_csv_exports(demo_client):
     r = demo_client.get("/api/export/requests.csv")
     t = r.get_data(as_text=True)
-    assert r.mimetype == "text/csv" and t.startswith("﻿Référence;Titre")
+    assert r.mimetype == "text/csv" and t.startswith("﻿Référence;Projet;Titre")
     assert "Systèmes Quantiques" in t
     t = demo_client.get("/api/export/investments.csv").get_data(as_text=True)
     assert "Prix unitaire HT" in t and "Centre d'usinage" in t

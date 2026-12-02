@@ -4,7 +4,7 @@
     "org_short": "PhLAM",
     "org_name": "Laboratoire de Physique des Lasers, Atomes et Molécules",
     "org_parent": "UMR 8523 · CNRS · Université de Lille",
-    "tagline": "Demandes d'atelier & plan pluriannuel d'investissement",
+    "tagline": "Projets et demandes des services techniques",
     "logo_text": "PhLAM",
     "logo_url": null,
     "palette": {
@@ -22,6 +22,7 @@
     "vat_rate": 20.0,
     "currency": "EUR",
     "plan_years_ahead": 4,
+    "project_prefix": "PRJ",
     "request_prefix": "ATL",
     "invest_prefix": "INV"
   },

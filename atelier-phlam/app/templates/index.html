@@ -53,19 +53,23 @@
 
   <div class="layout">
     <nav class="sidenav" id="sidenav" aria-label="Navigation principale">
-      <div class="sidenav__group">Pilotage</div>
       <a href="#/" data-nav="dashboard"><span class="ico">◎</span>Tableau de bord</a>
+      <div class="sidenav__group">Projets</div>
+      <a href="#/projets" data-nav="projects"><span class="ico">◆</span>Tous les projets</a>
+      <a href="#/projets/nouveau" data-nav="new-project" class="sidenav__cta"><span class="ico">＋</span>Nouveau projet</a>
       <div class="sidenav__group">Atelier</div>
       <a href="#/demandes" data-nav="requests"><span class="ico">▤</span>Demandes</a>
       <a href="#/tableau" data-nav="board"><span class="ico">▥</span>Suivi par statut</a>
-      <a href="#/demandes/nouvelle" data-nav="new-request" class="sidenav__cta"><span class="ico">＋</span>Nouvelle demande</a>
-      <div class="sidenav__group">Investissements</div>
-      <a href="#/plan" data-nav="plan"><span class="ico">▦</span>Plan pluriannuel</a>
-      <a href="#/investissements" data-nav="investments"><span class="ico">≡</span>Lignes du plan</a>
-      <a href="#/enveloppes" data-nav="budgets"><span class="ico">◫</span>Enveloppes</a>
+      <a href="#/demandes/nouvelle" data-nav="new-request"><span class="ico">＋</span>Nouvelle demande</a>
       <div class="sidenav__group">Administration</div>
       <a href="#/parametres" data-nav="settings"><span class="ico">⚙</span>Paramètres & données</a>
       <a href="#/aide" data-nav="help"><span class="ico">?</span>Aide</a>
+      <details class="sidenav__fold" id="nav-invest">
+        <summary><span class="ico">€</span>Investissements</summary>
+        <a href="#/plan" data-nav="plan">Plan pluriannuel</a>
+        <a href="#/investissements" data-nav="investments">Lignes du plan</a>
+        <a href="#/enveloppes" data-nav="budgets">Enveloppes</a>
+      </details>
       <div class="sidenav__foot">
         <div class="sidenav__org">{{ b.org_name }}</div>
         <div class="muted small">v{{ version }}</div>

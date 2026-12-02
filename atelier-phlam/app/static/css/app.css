@@ -338,6 +338,40 @@ table.plan .over { color: var(--danger); font-weight: 700; }
   table.data th { position: static; }
 }
 
+/* ----- Projets ------------------------------------------------------------ */
+.pgrid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.pcard { display: flex; flex-direction: column; gap: .55rem; color: inherit; text-decoration: none; transition: border-color .12s; }
+.pcard:hover { border-color: var(--primary); }
+.pcard h3 { font-size: 1.1rem; margin: 0; line-height: 1.25; }
+.pcard__top { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.pcard__stats { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .82rem; color: var(--muted); }
+.pcard__stats strong { color: var(--text); font-weight: 600; }
+.pbar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin: .3rem 0 .2rem; border: 1px solid var(--line); }
+.pbar > span { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.projlink { font-weight: 500; text-decoration: none; white-space: nowrap; }
+.projlink:hover { text-decoration: underline; }
+.card--quiet { background: var(--surface-2); }
+.card--quiet h3 { margin: 0; color: var(--muted); font-size: .95rem; }
+.st-p-preparation { background: #f1f3f5; color: #495057; border-color: #dee2e6; }
+.st-p-actif { background: #e3ebff; color: #1747c9; border-color: #c3d3ff; }
+.st-p-en_pause { background: #fff4e0; color: #9a4a00; border-color: #ffdca3; }
+.st-p-termine { background: #e6f4ea; color: #1e6b33; border-color: #bfe3c9; }
+.st-p-abandonne { background: #fde8e8; color: #a61e1e; border-color: #f7c4c4; }
+
+/* Section « Investissements » repliée en bas du menu */
+.sidenav__fold { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+.sidenav__fold summary {
+  display: flex; align-items: center; gap: .6rem; padding: .45rem .65rem; border-radius: var(--radius-sm);
+  cursor: pointer; color: var(--muted); font-size: .88rem; font-weight: 500; list-style: none;
+}
+.sidenav__fold summary::-webkit-details-marker { display: none; }
+.sidenav__fold summary::after { content: "▸"; margin-left: auto; font-size: .75rem; transition: transform .15s; }
+.sidenav__fold[open] summary::after { transform: rotate(90deg); }
+.sidenav__fold summary:hover { background: var(--hover); color: var(--text); }
+.sidenav__fold summary .ico { width: 1.3rem; text-align: center; }
+.sidenav__fold a { padding-left: 2.6rem; font-size: .88rem; color: var(--muted); }
+.sidenav__fold a.active { color: var(--primary); }
+
 /* Référentiels (paramètres) */
 .grid--refs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
 table.reftable input[name="label"] { min-width: 220px; }

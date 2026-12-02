@@ -6,7 +6,7 @@ from flask import Flask, Response, jsonify, render_template, request
 from . import db as dbmod
 from .config import Settings, load_instance
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 
 def _theme_css(branding):

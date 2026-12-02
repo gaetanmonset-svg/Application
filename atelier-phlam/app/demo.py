@@ -21,6 +21,29 @@ REQS = [
     ("Support cryostat", "SQ", "MECA", "fabrication", "normale", "Pièce d'adaptation cryostat / table optique."),
 ]
 
+# (titre, équipe, statut, responsable, mois avant début, mois jusqu'à l'échéance, description,
+#  index des demandes REQS, préfixes des achats INVS)
+PROJECTS = [
+    ("Piège magnéto-optique 2e génération", "SQ", "actif", "A. Lefebvre", 5, 4,
+     "Nouvelle enceinte ultravide et optique de piégeage pour les expériences d'atomes froids.",
+     [0, 1, 13], ["Pompe turbomoléculaire"]),
+    ("Banc de caractérisation de fibres", "PHOT", "actif", "M. Bernard", 4, 2,
+     "Banc d'injection, de clivage et de mesure spectrale pour les fibres microstructurées.",
+     [3, 8, 11], ["Laser accordable", "Analyseur de spectre"]),
+    ("Stabilisation laser 780 nm", "DYSCO", "actif", "S. Dubois", 3, 1,
+     "Asservissement en température et acquisition automatisée pour la source 780 nm.",
+     [2, 9], ["Oscilloscope"]),
+    ("Spectroscopie haute pression", "PMI", "actif", "J. Moreau", 6, -1,
+     "Cellule 50 bar, détection par photomultiplicateur et électronique bas bruit.",
+     [4, 5, 6], ["Spectromètre FTIR"]),
+    ("Microfluidique en écoulement", "DYSCO", "preparation", "C. Martin", 0, 6,
+     "Puces PMMA pour l'étude d'écoulements à faible nombre de Reynolds.",
+     [10], []),
+    ("Modernisation de l'atelier mécanique", "COMMUN", "actif", "T. Roussel", 8, 14,
+     "Renouvellement du parc machines, outillage et logiciels de CAO.",
+     [7], ["Centre d'usinage", "Fraiseuse", "Imprimante 3D", "Tour CN", "Licence logiciel CAO"]),
+]
+
 INVS = [
     ("Centre d'usinage 5 axes", "COMMUN", "MECA", "MACHINE", "CPER", 1, 185000, "P1", "arbitrage", 1),
     ("Fraiseuse conventionnelle (renouvellement)", "COMMUN", "MECA", "MACHINE", "CNRS", 1, 42000, "P2", "valide", 0),
@@ -89,6 +112,22 @@ def seed_demo(conn, instance):
         if title.startswith("Centre d'usinage"):
             for rid in req_ids[:2]:
                 conn.execute("INSERT OR IGNORE INTO investment_requests VALUES (?,?)", (cur.lastrowid, rid))
+    prj_prefix = s.get("project_prefix", "PRJ")
+    for n, (title, team, st, lead, back, ahead, desc, req_idx, inv_prefixes) in enumerate(PROJECTS, start=1):
+        start = today - timedelta(days=30 * back)
+        target = today + timedelta(days=30 * ahead)
+        cur = conn.execute(
+            "INSERT INTO projects(ref,title,description,team_code,lead,status,date_start,date_target,created_at,"
+            "updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (f"{prj_prefix}-{start.year}-{n:04d}", title, desc, team, lead, st, start.isoformat(),
+             target.isoformat(), ts, ts))
+        pid = cur.lastrowid
+        conn.execute("INSERT INTO project_events(project_id,at,author,type,text) VALUES (?,?,?,?,?)",
+                     (pid, start.isoformat() + " 09:00:00", "démo", "created", "Projet créé (données de démonstration)"))
+        for k in req_idx:
+            conn.execute("UPDATE requests SET project_id=? WHERE id=?", (pid, req_ids[k]))
+        for prefix in inv_prefixes:
+            conn.execute("UPDATE investments SET project_id=? WHERE title LIKE ?", (pid, prefix + "%"))
     fundings = [r[0] for r in conn.execute("SELECT code FROM ref_items WHERE kind='funding'")]
     base = {"CNRS": 60000, "ULILLE": 25000, "CPER": 200000, "REGION": 40000, "ANR": 50000, "EUROPE": 70000,
             "PROPRES": 20000}

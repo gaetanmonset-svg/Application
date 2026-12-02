@@ -39,6 +39,14 @@ Si `waitress` est installé (il l'est via `requirements.txt`), il sert l'applica
 
 ## Fonctionnalités
 
+### Projets (point d'entrée principal)
+- Un **projet** regroupe tout ce qui concourt à une même réalisation (un banc, une manip, une rénovation) : ses demandes d'atelier et, éventuellement, ses achats.
+- Références automatiques `PRJ-2026-0001`. Cycle : en préparation → en cours ⇄ en pause → terminé, ou abandonné (motif obligatoire). Un projet clos n'accepte plus de nouvelles demandes.
+- La fiche projet calcule l'**avancement** (demandes terminées / demandes du projet), les heures passées, estimées et restantes, et le coût atelier. Elle porte aussi un journal.
+- Depuis la fiche : « Nouvelle demande » (pré-remplie avec le projet et son équipe), rattachement d'une demande existante, ajout d'un achat.
+- Le tableau de bord est centré sur les projets en cours.
+- Supprimer un projet ne supprime pas ses demandes ni ses achats : ils redeviennent « hors projet ».
+
 ### Demandes d'atelier
 - Formulaire de demande : équipe, service, type d'intervention, priorité, description, date souhaitée, heures estimées, coût matière.
 - Références automatiques `ATL-2026-0001`, avec numérotation annuelle.
@@ -49,6 +57,7 @@ Si `waitress` est installé (il l'est via `requirements.txt`), il sert l'applica
 - Les retards sont signalés : date souhaitée dépassée sur une demande ouverte.
 
 ### Plan pluriannuel d'investissement
+Section secondaire, repliée en bas du menu (« Investissements »).
 - Chaque ligne porte : année, catégorie, financement, équipe bénéficiaire (ou mutualisé), service, quantité × prix HT, TVA, priorité P1/P2/P3, porteur, fournisseur, devis, justification.
 - Cycle : proposé → en arbitrage → validé → commandé → livré, ou bien reporté / refusé (motif obligatoire).
 - Le **report** à l'année suivante est tracé. La **duplication** sert aux achats récurrents.
@@ -106,7 +115,7 @@ Les référentiels du JSON ne sont **insérés qu'une fois**, dans une base vide
 
 ```bash
 pip install pytest
-python -m pytest -q tests                  # 27 tests API (tous les cas métier)
+python -m pytest -q tests                  # 36 tests API (tous les cas métier)
 python run.py --demo --port 5055 &         # puis, avec Node + Playwright :
 BASE=http://127.0.0.1:5055 node tests/e2e.js   # parcours complet dans Chromium
 ```
@@ -116,6 +125,9 @@ BASE=http://127.0.0.1:5055 node tests/e2e.js   # parcours complet dans Chromium
 | Méthode | Route | |
 |---|---|---|
 | GET | `/api/meta` | branding, paramètres, référentiels, énumérations |
+| GET/POST | `/api/projects` | liste avec agrégats (filtres `open`, `status`, `team`, `q`) / création |
+| GET/PUT/DELETE | `/api/projects/<id>` | détail avec demandes, achats et journal |
+| POST | `/api/projects/<id>/status` · `/events` | statut, note de journal |
 | GET/POST | `/api/requests` | liste (filtres `status`, `open`, `team`, `service`, `q`, `sort`) / création |
 | GET/PUT/DELETE | `/api/requests/<id>` | |
 | POST | `/api/requests/<id>/status` · `/events` · `/to-investment` | statut, journal, inscription au plan |
