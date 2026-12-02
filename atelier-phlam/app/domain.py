@@ -6,6 +6,19 @@ financeurs, catégories) sont dans la base et initialisés depuis le fichier
 de configuration d'instance (config/*.json).
 """
 
+# --- Projets -------------------------------------------------------------
+# Un projet regroupe les demandes d'atelier (et éventuellement les achats)
+# d'une même réalisation : un banc, une manip, une rénovation…
+
+PROJECT_STATUSES = [
+    ("preparation", "En préparation"),
+    ("actif", "En cours"),
+    ("en_pause", "En pause"),
+    ("termine", "Terminé"),
+    ("abandonne", "Abandonné"),
+]
+PROJECT_OPEN = {"preparation", "actif", "en_pause"}
+
 # --- Demandes d'intervention atelier -------------------------------------
 
 REQUEST_STATUSES = [

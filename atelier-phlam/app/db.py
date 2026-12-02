@@ -5,13 +5,38 @@ from pathlib import Path
 
 from flask import current_app, g
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT
 );
+
+CREATE TABLE IF NOT EXISTS projects (
+    id INTEGER PRIMARY KEY,
+    ref TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    team_code TEXT,
+    lead TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'preparation',
+    date_start TEXT,
+    date_target TEXT,
+    date_end TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS project_events (
+    id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    author TEXT NOT NULL DEFAULT '',
+    type TEXT NOT NULL,          -- created | status | edit | comment | link
+    text TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_pevents_proj ON project_events(project_id);
 
 CREATE TABLE IF NOT EXISTS ref_items (
     id INTEGER PRIMARY KEY,
@@ -43,6 +68,7 @@ CREATE TABLE IF NOT EXISTS requests (
     est_hours REAL NOT NULL DEFAULT 0,
     spent_hours REAL NOT NULL DEFAULT 0,
     material_cost REAL NOT NULL DEFAULT 0,
+    project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -79,6 +105,7 @@ CREATE TABLE IF NOT EXISTS investments (
     supplier TEXT NOT NULL DEFAULT '',
     quote_ref TEXT NOT NULL DEFAULT '',
     expected_date TEXT,
+    project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -136,10 +163,22 @@ def close_db(_exc=None):
         db.close()
 
 
+def _migrate(conn):
+    """Met à niveau une base créée par une version précédente (sans perte)."""
+    for table in ("requests", "investments"):
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if "project_id" not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN project_id INTEGER "
+                         "REFERENCES projects(id) ON DELETE SET NULL")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_requests_project ON requests(project_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_inv_project ON investments(project_id)")
+
+
 def init_schema(conn):
     conn.executescript(SCHEMA)
+    _migrate(conn)
     conn.execute(
-        "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
+        "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
         (str(SCHEMA_VERSION),),
     )
     conn.commit()

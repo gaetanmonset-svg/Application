@@ -214,6 +214,18 @@
   const optionsOf = (kind, activeOnly = true, current) => refs(kind).filter((r) => r.active || !activeOnly || r.code === current);
   const basis = () => (S.meta.settings.amount_basis || "TTC");
 
+  // Projets : liste mise en cache pour les menus déroulants des formulaires
+  const projStatus = (s) => html`<span class="badge st-p-${s}">${enumLabel("project_statuses", s)}</span>`;
+  async function loadProjects() { S.projects = await GET("/api/projects"); return S.projects; }
+  const projectOptions = (current) => (S.projects || [])
+    .filter((p) => p.is_open || String(p.id) === String(current))
+    .map((p) => ({ code: p.id, label: `${p.title} (${p.ref})` }));
+  const projectField = (current) => ({ name: "project_id", label: "Projet", type: "select", full: true, options: projectOptions(current), emptyLabel: "— Hors projet" });
+  const projectLink = (it) => (it.project_id
+    ? html`<a class="projlink" href="#/projets/${it.project_id}">◆ ${it.project_title}</a>`
+    : html`<span class="muted small">Hors projet</span>`);
+  const progressBar = (pct, label) => html`<div class="pbar" title="${label || pct + " %"}"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>`;
+
   // ------------------------------------------------------------------- router
   const routes = [];
   const route = (re, nav, fn) => routes.push({ re, nav, fn });
@@ -236,6 +248,7 @@
         const m = path.match(r.re);
         if (!m) continue;
         $$(".sidenav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === r.nav));
+        if (["plan", "investments", "budgets"].includes(r.nav)) $("#nav-invest").open = true;
         const out = await r.fn(m.slice(1), params);
         if (token !== navToken) return; // navigation plus récente entre-temps
         if (out !== undefined) {
@@ -279,48 +292,40 @@
 
   // --------------------------------------------------------------- dashboard
   route(/^\/$/, "dashboard", async () => {
-    const [d, plan] = await Promise.all([GET("/api/dashboard"), GET("/api/plan?group=funding")]);
+    const d = await GET("/api/dashboard");
     const b = S.meta.branding;
-    const r = d.requests, inv = d.investments;
+    const r = d.requests, P = d.projects;
     const services = refs("service");
     const maxLoad = Math.max(1, ...Object.values(r.load_by_service).map((x) => x.remaining_hours));
-    const teamItems = refs("team").map((t) => ({ label: t.code, color: t.color, value: (r.by_team_year[t.code] || {}).count || 0 }));
-    const totalTeam = teamItems.reduce((s, i) => s + i.value, 0);
-    const pct = inv.envelope ? Math.round((inv.planned / inv.envelope) * 100) : null;
-    const chart = Charts.stackedBars({
-      title: "Plan pluriannuel par financement",
-      labels: plan.years.map(String),
-      series: plan.rows.map((row) => ({ label: row.label, color: row.color, values: plan.years.map((y) => row.values[y].planned) })),
-      line: { label: "Enveloppes", color: "var(--text)", values: plan.years.map((y) => plan.envelopes[y]) },
-      height: 260,
-    });
+    const totalRemaining = Object.values(r.load_by_service).reduce((s, x) => s + x.remaining_hours, 0);
+    const prep = P.list.filter((p) => p.status === "preparation").length;
     return html`
       <section class="hero">
-        <svg class="waves" viewBox="0 0 420 160" aria-hidden="true">
-          ${[0, 1, 2, 3, 4].map((k) => raw(`<path d="M0 ${80 + k * 6} ${Array.from({ length: 22 }, (_, i) => `Q ${i * 20 + 10} ${80 + k * 6 + (i % 2 ? -1 : 1) * (40 - k * 7)} ${(i + 1) * 20} ${80 + k * 6}`).join(" ")}" fill="none" stroke="${esc(b.palette.spectrum[k % b.palette.spectrum.length])}" stroke-width="2"/>`))}
-        </svg>
         <div class="eyebrow">${b.org_short} · ${b.org_parent}</div>
         <h1>${b.app_name}</h1>
         <p>${b.tagline}</p>
-        <div class="teams">${refs("team", true).map((t) => html`<span class="chip" style="--c:${t.color}">${t.label}</span>`)}</div>
       </section>
 
       <div class="grid grid--kpi">
-        <a class="card kpi" href="#/demandes?open=1" style="--kpi-c:var(--primary)"><div class="kpi__label">Demandes ouvertes</div><div class="kpi__value">${r.open}</div><div class="kpi__sub">dont ${r.new} nouvelle(s) à examiner</div></a>
-        <a class="card kpi" href="#/demandes?open=1&sort=wanted" style="--kpi-c:var(--danger)"><div class="kpi__label">En retard</div><div class="kpi__value">${r.late}</div><div class="kpi__sub">date souhaitée dépassée</div></a>
-        <div class="card kpi" style="--kpi-c:var(--ok)"><div class="kpi__label">Terminées ${d.year}</div><div class="kpi__value">${r.done_year}</div><div class="kpi__sub">${r.avg_lead_days === null ? "délai moyen —" : `délai moyen ${nf1.format(r.avg_lead_days)} j`}</div></div>
-        <a class="card kpi" href="#/investissements?year=${d.year}" style="--kpi-c:var(--accent)"><div class="kpi__label">Plan ${d.year} (${inv.basis})</div><div class="kpi__value">${Charts.shortMoney(inv.planned)}</div><div class="kpi__sub">engagé ${money(inv.committed)}${pct !== null ? ` · ${pct} % de l'enveloppe` : ""}</div></a>
+        <a class="card kpi" href="#/projets"><div class="kpi__label">Projets en cours</div><div class="kpi__value">${P.active}</div><div class="kpi__sub">${prep} en préparation · ${P.done_year} terminé(s) en ${d.year}</div></a>
+        <a class="card kpi" href="#/demandes?open=1"><div class="kpi__label">Demandes ouvertes</div><div class="kpi__value">${r.open}</div><div class="kpi__sub">dont ${r.new} nouvelle(s)${P.requests_without_project ? ` · ${P.requests_without_project} hors projet` : ""}</div></a>
+        <a class="card kpi" href="#/demandes?open=1&sort=wanted" style="--kpi-c:var(--danger)"><div class="kpi__label">Demandes en retard</div><div class="kpi__value">${r.late}</div><div class="kpi__sub">${P.late} projet(s) concerné(s)</div></a>
+        <div class="card kpi"><div class="kpi__label">Charge restante atelier</div><div class="kpi__value">${nf0.format(totalRemaining)} h</div><div class="kpi__sub">heures estimées non encore réalisées</div></div>
       </div>
 
-      <div class="grid grid--3" style="margin-top:1rem">
-        <div class="card">
-          <div class="card__head"><h2>Plan pluriannuel d'investissement</h2><a class="right small" href="#/plan">Détail →</a></div>
-          ${raw(chart)}
-        </div>
-        <div class="card">
-          <div class="card__head"><h2>Demandes ${d.year} par équipe</h2></div>
-          ${raw(Charts.donut(teamItems, String(totalTeam), "demandes"))}
-        </div>
+      <div class="card card--flush" style="margin-top:1rem">
+        <div class="card__head"><h2>Projets en cours</h2><span class="right" style="display:flex;gap:.5rem"><a class="btn btn--sm" href="#/projets">Tous les projets</a><a class="btn btn--sm btn--primary" href="#/projets/nouveau">＋ Nouveau projet</a></span></div>
+        ${P.list.length ? html`<div class="tablewrap"><table class="data">
+          <thead><tr><th>Projet</th><th>Équipe</th><th>Statut</th><th style="min-width:160px">Avancement</th><th class="num">Ouvertes</th><th class="num">Reste</th><th>Échéance</th></tr></thead>
+          <tbody>${P.list.map((p) => html`<tr data-href="#/projets/${p.id}">
+            <td><div class="title">${p.title}</div><div class="small muted">${p.lead || "—"} · <span class="mono">${p.ref}</span></div></td>
+            <td>${p.team_code ? chip("team", p.team_code, true) : html`<span class="muted small">transverse</span>`}</td>
+            <td>${projStatus(p.status)}</td>
+            <td>${progressBar(p.progress)}<div class="small muted">${p.requests_done} / ${p.requests_count} demande(s) terminée(s)</div></td>
+            <td class="num">${p.requests_open}${p.requests_late ? html` <span class="late small">(${p.requests_late} en retard)</span>` : ""}</td>
+            <td class="num">${hours(p.remaining_hours)}</td>
+            <td class="nowrap ${p.is_late ? "late" : ""}">${fdate(p.date_target)}</td></tr>`)}</tbody>
+        </table></div>` : html`<div class="empty"><strong>Aucun projet en cours</strong><a href="#/projets/nouveau">Créez un premier projet</a> pour y regrouper les demandes d'atelier.</div>`}
       </div>
 
       <div class="grid grid--2" style="margin-top:1rem">
@@ -336,14 +341,208 @@
         <div class="card card--flush">
           <div class="card__head"><h2>À traiter en priorité</h2><a class="right small" href="#/tableau">Suivi →</a></div>
           ${r.attention.length ? html`<div class="tablewrap"><table class="data"><tbody>
-            ${r.attention.map((a) => html`<tr data-href="#/demandes/${a.id}"><td class="mono small nowrap">${a.ref}</td><td class="title">${a.title}</td><td>${chip("team", a.team_code, true)}</td><td>${prio(a.priority)}</td><td class="${a.is_late ? "late" : "muted"} nowrap">${fdate(a.date_wanted)}</td></tr>`)}
-          </tbody></table></div>` : html`<div class="empty">Rien d'urgent. 👌</div>`}
+            ${r.attention.map((a) => html`<tr data-href="#/demandes/${a.id}"><td><div class="title">${a.title}</div><div class="small">${projectLink(a)}</div></td><td>${chip("team", a.team_code, true)}</td><td>${prio(a.priority)}</td><td class="${a.is_late ? "late" : "muted"} nowrap">${fdate(a.date_wanted)}</td></tr>`)}
+          </tbody></table></div>` : html`<div class="empty">Rien d'urgent.</div>`}
+        </div>
+      </div>`;
+  });
+
+  // ----------------------------------------------------------------- projets
+  const PROJ_FIELDS = (cur = {}) => [
+    { name: "title", label: "Nom du projet", required: true, full: true, placeholder: "Ex. : banc de caractérisation de fibres" },
+    [
+      { name: "team_code", label: "Équipe porteuse", type: "select", options: optionsOf("team", true, cur.team_code), emptyLabel: "— (transverse)" },
+      { name: "lead", label: "Responsable", list: "dl-people" },
+    ],
+    [
+      { name: "date_start", label: "Début", type: "date" },
+      { name: "date_target", label: "Échéance visée", type: "date" },
+    ],
+    { name: "description", label: "Objectif et contexte", type: "textarea", full: true, rows: 5, help: "Ce que le projet doit produire, contraintes, liens vers les plans ou le dossier." },
+  ];
+  const PROJ_NAMES = ["title", "team_code", "lead", "date_start", "date_target", "description"];
+
+  function projectCard(p) {
+    return html`<a class="card pcard" href="#/projets/${p.id}">
+      <div class="pcard__top">${projStatus(p.status)}${p.team_code ? chip("team", p.team_code, true) : html`<span class="chip chip--plain">Transverse</span>`}<span class="mono small muted" style="margin-left:auto">${p.ref}</span></div>
+      <h3>${p.title}</h3>
+      <div class="small muted">${p.lead || "Responsable non renseigné"}${p.date_target ? html` · échéance <span class="${p.is_late ? "late" : ""}">${fdate(p.date_target)}</span>` : ""}</div>
+      ${progressBar(p.progress)}
+      <div class="pcard__stats">
+        <span><strong>${p.requests_done}/${p.requests_count}</strong> demandes terminées</span>
+        <span><strong>${p.requests_open}</strong> ouvertes${p.requests_late ? html` · <span class="late">${p.requests_late} en retard</span>` : ""}</span>
+        <span><strong>${hours(p.remaining_hours)}</strong> restantes</span>
+      </div>
+    </a>`;
+  }
+
+  route(/^\/projets$/, "projects", async (_, params) => {
+    const f = { open: "1", ...params };
+    if (params.status !== undefined || params.all) delete f.open;
+    const list = await GET("/api/projects" + qs({ q: f.q, team: f.team, status: f.status, open: f.open }));
+    after(() => {
+      const el = $("#projfilters");
+      const apply = () => {
+        const v = {};
+        $$("input,select", el).forEach((i) => { if (i.value) v[i.name] = i.value; });
+        if (v.status === "__open") delete v.status; else if (!v.status) v.all = "1";
+        history.replaceState(null, "", "#/projets" + qs(v));
+        render();
+      };
+      let t;
+      $$("select", el).forEach((s) => s.addEventListener("change", apply));
+      $$("input[type=search]", el).forEach((s) => s.addEventListener("input", () => { clearTimeout(t); t = setTimeout(apply, 300); }));
+      const q = $("input[type=search]", el);
+      if (f.q && q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    });
+    const stSel = f.open ? "__open" : (f.status || "");
+    return html`
+      <div class="pagehead"><div><h1>Projets</h1><p class="muted small" style="margin:.2rem 0 0">Chaque projet regroupe les demandes d'atelier d'une même réalisation, et ses éventuels achats.</p></div>
+        <div class="pagehead__actions"><a class="btn btn--primary" href="#/projets/nouveau">＋ Nouveau projet</a></div></div>
+      <div class="toolbar" id="projfilters">
+        <input type="search" name="q" placeholder="Rechercher un projet…" value="${f.q || ""}">
+        <select name="status"><option value="__open" ${raw(stSel === "__open" ? "selected" : "")}>En cours et en préparation</option><option value="" ${raw(stSel === "" ? "selected" : "")}>Tous les statuts</option>
+          ${enumList("project_statuses").map((s) => html`<option value="${s.code}" ${raw(stSel === s.code ? "selected" : "")}>${s.label}</option>`)}</select>
+        <select name="team"><option value="">Toutes équipes</option>${refs("team").map((t) => html`<option value="${t.code}" ${raw(f.team === t.code ? "selected" : "")}>${t.label}</option>`)}</select>
+      </div>
+      ${list.length ? html`<div class="pgrid">${list.map(projectCard)}</div>`
+        : html`<div class="card"><div class="empty"><strong>Aucun projet</strong>Modifiez les filtres ou <a href="#/projets/nouveau">créez un projet</a>.</div></div>`}`;
+  });
+
+  route(/^\/projets\/nouveau$/, "new-project", async () => {
+    after((m) => {
+      const form = $("#projform", m);
+      if (S.user && !form.lead.value) form.lead.value = S.user;
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const btn = $("button[type=submit]", form);
+        btn.disabled = true;
+        try {
+          const p = await api("POST", "/api/projects", readForm(form, PROJ_NAMES));
+          toast(`Projet ${p.ref} créé`);
+          go(`#/projets/${p.id}`);
+        } catch (e) { showErrors(form, e.fields); fail(e); } finally { btn.disabled = false; }
+      });
+    });
+    return html`
+      <div class="pagehead"><div><div class="eyebrow"><a href="#/projets">Projets</a></div><h1>Nouveau projet</h1></div></div>
+      <div class="card" style="max-width:860px">
+        <form id="projform" class="form" novalidate>
+          ${formRows(PROJ_FIELDS(), { date_start: S.meta.today })}
+          <datalist id="dl-people">${S.user ? html`<option value="${S.user}">` : ""}</datalist>
+          <p class="small muted" style="margin:0">Vous pourrez ensuite y créer ou y rattacher des demandes d'atelier.</p>
+          <div style="display:flex;gap:.5rem;justify-content:flex-end"><a class="btn" href="#/projets">Annuler</a><button type="submit" class="btn btn--primary">Créer le projet</button></div>
+        </form>
+      </div>`;
+  });
+
+  route(/^\/projets\/(\d+)$/, "projects", async ([id]) => {
+    const [p, loose] = await Promise.all([GET(`/api/projects/${id}`), GET("/api/requests?project=_none&open=1"), loadProjects()]);
+    const done = p.status === "termine" || p.status === "abandonne";
+    const nextStatuses = enumList("project_statuses").filter((s) => s.code !== p.status);
+    after((m) => {
+      $("#btn-edit", m).addEventListener("click", () => openModal({
+        title: `Modifier ${p.ref}`, wide: true,
+        body: html`<div class="form">${formRows(PROJ_FIELDS(p), p)}<datalist id="dl-people"></datalist></div>`,
+        actions: [{ label: "Enregistrer", run: async (f) => { await api("PUT", `/api/projects/${p.id}`, readForm(f, PROJ_NAMES)); toast("Projet mis à jour"); render(); } }],
+      }));
+      $("#btn-del", m).addEventListener("click", async () => {
+        if (await confirmBox("Supprimer le projet", `Supprimer ${p.ref} ? Ses demandes et achats sont conservés, mais deviennent « hors projet ».`, "Supprimer")) {
+          try { await api("DELETE", `/api/projects/${p.id}`); toast("Projet supprimé"); go("#/projets"); } catch (e) { fail(e); }
+        }
+      });
+      $$("[data-pstatus]", m).forEach((b) => b.addEventListener("click", async () => {
+        const to = b.dataset.pstatus;
+        let comment = "";
+        if (to === "abandonne") {
+          comment = await promptBox("Abandonner le projet", "Motif", { required: true });
+          if (comment === null) return;
+        }
+        try { await api("POST", `/api/projects/${p.id}/status`, { status: to, comment }); toast(`Projet : ${enumLabel("project_statuses", to)}`); render(); } catch (e) { fail(e); }
+      }));
+      const attach = $("#attachform", m);
+      if (attach) attach.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const rid = ev.target.request_id.value;
+        if (!rid) return;
+        try { await api("PUT", `/api/requests/${rid}`, { project_id: p.id }); toast("Demande rattachée au projet"); render(); } catch (e) { fail(e); }
+      });
+      $$("[data-detach]", m).forEach((b) => b.addEventListener("click", async () => {
+        try { await api("PUT", `/api/requests/${b.dataset.detach}`, { project_id: null }); toast("Demande retirée du projet"); render(); } catch (e) { fail(e); }
+      }));
+      const addInv = $("#btn-addinv", m);
+      if (addInv) addInv.addEventListener("click", () => investmentModal({
+        title: `Achat pour ${p.title}`,
+        values: { project_id: p.id, team_code: p.team_code, owner: p.lead, year: S.meta.current_year + 1 },
+        submit: async (f) => { const i = await api("POST", "/api/investments", readForm(f, INV_NAMES)); toast(`Achat ${i.ref} ajouté au plan`); render(); },
+      }));
+      $("#pevform", m).addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        try { await api("POST", `/api/projects/${p.id}/events`, { text: ev.target.text.value }); toast("Note ajoutée"); render(); } catch (e) { showErrors(ev.target, e.fields); fail(e); }
+      });
+    });
+    return html`
+      <div class="pagehead"><div><div class="eyebrow"><a href="#/projets">Projets</a> · <span class="mono">${p.ref}</span></div>
+        <h1>${p.title}</h1>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">${projStatus(p.status)} ${p.team_code ? chip("team", p.team_code) : html`<span class="chip chip--plain">Transverse</span>`} ${p.is_late ? html`<span class="late small">⚠ échéance dépassée</span>` : ""}</div></div>
+        <div class="pagehead__actions"><button class="btn" id="btn-edit">✎ Modifier</button><button class="btn btn--danger" id="btn-del">Supprimer</button></div></div>
+
+      <div class="grid grid--kpi" style="margin-bottom:1rem">
+        <div class="card kpi"><div class="kpi__label">Avancement</div><div class="kpi__value">${p.progress} %</div>${progressBar(p.progress)}<div class="kpi__sub">${p.requests_done} / ${p.requests_count} demande(s) terminée(s)</div></div>
+        <div class="card kpi" ${raw(p.requests_late ? 'style="--kpi-c:var(--danger)"' : "")}><div class="kpi__label">Demandes ouvertes</div><div class="kpi__value">${p.requests_open}</div><div class="kpi__sub">${p.requests_late ? `${p.requests_late} en retard` : "aucune en retard"}</div></div>
+        <div class="card kpi"><div class="kpi__label">Heures atelier</div><div class="kpi__value">${nf0.format(p.spent_hours)} h</div><div class="kpi__sub">sur ${hours(p.est_hours)} estimées · reste ${hours(p.remaining_hours)}</div></div>
+        <div class="card kpi"><div class="kpi__label">Coût atelier</div><div class="kpi__value">${money(p.workshop_cost)}</div><div class="kpi__sub">main d'œuvre + matière</div></div>
+      </div>
+
+      <div class="detail">
+        <div class="grid">
+          <div class="card card--flush">
+            <div class="card__head"><h2>Demandes d'atelier</h2>${done ? "" : html`<a class="right btn btn--sm btn--primary" href="#/demandes/nouvelle?projet=${p.id}">＋ Nouvelle demande</a>`}</div>
+            ${p.requests.length ? html`<div class="tablewrap"><table class="data">
+              <thead><tr><th>Intitulé</th><th>Statut</th><th>Souhaitée</th><th class="num">Heures</th><th></th></tr></thead>
+              <tbody>${p.requests.map((r) => html`<tr data-href="#/demandes/${r.id}" style="${["refusee", "annulee"].includes(r.status) ? "opacity:.55" : ""}">
+                <td><div class="title">${r.title}</div><div class="small muted">${refLabel("service", r.service_code)} · ${r.assignee || r.requester}</div></td>
+                <td>${reqStatus(r.status)}</td>
+                <td class="nowrap ${r.is_late ? "late" : ""}">${fdate(r.date_wanted)}</td>
+                <td class="num">${nf1.format(r.spent_hours)} / ${nf1.format(r.est_hours)}</td>
+                <td><button class="btn btn--ghost btn--sm" data-detach="${r.id}" title="Retirer du projet">✕</button></td></tr>`)}</tbody>
+            </table></div>` : html`<div class="empty"><strong>Aucune demande pour l'instant</strong>Créez une demande d'atelier dans ce projet, ou rattachez une demande existante.</div>`}
+            ${!done && loose.length ? html`<form id="attachform" class="toolbar" style="margin:0;padding:.8rem 1.2rem;border-top:1px solid var(--line)">
+              <select name="request_id" style="max-width:460px"><option value="">Rattacher une demande ouverte hors projet…</option>${loose.map((r) => html`<option value="${r.id}">${r.ref} — ${r.title}</option>`)}</select>
+              <button class="btn btn--sm">Rattacher</button></form>` : ""}
+          </div>
+          <div class="card"><div class="card__head"><h2>Objectif</h2></div><div class="desc">${p.description || html`<span class="muted">Non renseigné.</span>`}</div></div>
+          <div class="card"><div class="card__head"><h2>Journal du projet</h2></div>
+            <form id="pevform" class="form" novalidate style="margin-bottom:1.2rem">
+              <label class="field" data-field="text"><span>Note</span><input name="text" placeholder="Ex. : réunion de lancement, plans validés, attente de la livraison…"><span class="err"></span></label>
+              <div style="display:flex;justify-content:flex-end"><button class="btn btn--primary btn--sm">Ajouter au journal</button></div>
+            </form>
+            <ul class="timeline">${[...p.events].reverse().map((e) => html`<li class="t-${e.type}"><div class="meta">${fdatetime(e.at)}${e.author ? " · " + e.author : ""}</div><div class="txt">${e.text}</div></li>`)}</ul>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="card"><div class="card__head"><h2>Statut</h2></div>
+            <div class="statusbar">${nextStatuses.map((s) => html`<button class="btn btn--sm ${s.code === "actif" || s.code === "termine" ? "btn--primary" : ""} ${s.code === "abandonne" ? "btn--danger" : ""}" data-pstatus="${s.code}">→ ${s.label}</button>`)}</div></div>
+          <div class="card"><div class="card__head"><h2>Informations</h2></div>
+            <dl class="props">
+              <dt>Responsable</dt><dd>${p.lead || "—"}</dd>
+              <dt>Équipe</dt><dd>${p.team_code ? refLabel("team", p.team_code) : "Transverse"}</dd>
+              <dt>Début</dt><dd>${fdate(p.date_start)}</dd>
+              <dt>Échéance</dt><dd class="${p.is_late ? "late" : ""}">${fdate(p.date_target)}</dd>
+              ${p.date_end ? html`<dt>Clôturé le</dt><dd>${fdate(p.date_end)}</dd>` : ""}
+            </dl></div>
+          <div class="card card--quiet"><div class="card__head"><h3>Achats liés</h3><span class="right small muted">${p.purchases ? money(p.purchase_amount) + " " + basis() : ""}</span></div>
+            ${p.investments.length ? html`<ul class="linklist">${p.investments.map((i) => html`<li><a href="#/investissements/${i.id}">${i.title}</a><span class="small muted">${i.year}</span>${invStatus(i.status)}</li>`)}</ul>`
+              : html`<p class="muted small" style="margin:0">Aucun achat lié à ce projet.</p>`}
+            ${done ? "" : html`<button class="btn btn--sm" id="btn-addinv" style="margin-top:.75rem">＋ Ajouter un achat</button>`}
+          </div>
         </div>
       </div>`;
   });
 
   // ---------------------------------------------------------------- demandes
-  const REQ_FIELDS = () => [
+  const REQ_FIELDS = (cur = {}) => [
+    projectField(cur.project_id),
     { name: "title", label: "Intitulé", required: true, full: true, placeholder: "Ex. : support de miroir pour enceinte à vide" },
     [
       { name: "team_code", label: "Équipe demandeuse", type: "select", required: true, options: optionsOf("team") },
@@ -363,7 +562,7 @@
       { name: "assignee", label: "Pris en charge par", list: "dl-people" },
     ],
   ];
-  const REQ_NAMES = ["title", "team_code", "service_code", "kind", "requester", "requester_email", "priority", "description", "date_wanted", "est_hours", "material_cost", "assignee"];
+  const REQ_NAMES = ["project_id", "title", "team_code", "service_code", "kind", "requester", "requester_email", "priority", "description", "date_wanted", "est_hours", "material_cost", "assignee"];
 
   function peopleDatalist(items) {
     const names = new Set();
@@ -372,11 +571,18 @@
     return html`<datalist id="dl-people">${[...names].sort().map((n) => html`<option value="${n}">`)}</datalist>`;
   }
 
-  route(/^\/demandes\/nouvelle$/, "new-request", async () => {
-    const all = await GET("/api/requests");
+  route(/^\/demandes\/nouvelle$/, "new-request", async (_, params) => {
+    const [all] = await Promise.all([GET("/api/requests"), loadProjects()]);
+    const proj = (S.projects || []).find((p) => String(p.id) === String(params.projet || ""));
+    const initial = proj ? { project_id: proj.id, team_code: proj.team_code || "" } : {};
     after((m) => {
       const form = $("#reqform", m);
       if (S.user && !form.requester.value) form.requester.value = S.user;
+      // choisir un projet propose son équipe porteuse
+      form.project_id.addEventListener("change", () => {
+        const p = (S.projects || []).find((x) => String(x.id) === form.project_id.value);
+        if (p && p.team_code && !form.team_code.value) form.team_code.value = p.team_code;
+      });
       form.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const btn = $("button[type=submit]", form);
@@ -389,12 +595,12 @@
       });
     });
     return html`
-      <div class="pagehead"><div><div class="eyebrow">Atelier</div><h1>Nouvelle demande d'intervention</h1></div></div>
+      <div class="pagehead"><div><div class="eyebrow">${proj ? html`<a href="#/projets/${proj.id}">${proj.title}</a>` : "Atelier"}</div><h1>Nouvelle demande d'intervention</h1></div></div>
       <div class="card" style="max-width:980px">
         <form id="reqform" class="form" novalidate>
-          ${formRows(REQ_FIELDS(), {})}
+          ${formRows(REQ_FIELDS(initial), initial)}
           ${peopleDatalist(all)}
-          <div style="display:flex;gap:.5rem;justify-content:flex-end"><a class="btn" href="#/demandes">Annuler</a><button type="submit" class="btn btn--primary">Enregistrer la demande</button></div>
+          <div style="display:flex;gap:.5rem;justify-content:flex-end"><a class="btn" href="${proj ? `#/projets/${proj.id}` : "#/demandes"}">Annuler</a><button type="submit" class="btn btn--primary">Enregistrer la demande</button></div>
         </form>
       </div>`;
   });
@@ -402,6 +608,8 @@
   function reqFilterBar(f) {
     return html`<div class="toolbar" id="reqfilters">
       <input type="search" name="q" placeholder="Rechercher (titre, réf., personne)…" value="${f.q || ""}">
+      <select name="project"><option value="">Tous projets</option><option value="_none" ${raw(f.project === "_none" ? "selected" : "")}>Hors projet</option>
+        ${(S.projects || []).map((p) => html`<option value="${p.id}" ${raw(String(f.project) === String(p.id) ? "selected" : "")}>${p.title}</option>`)}</select>
       <select name="status"><option value="">Tous statuts</option><option value="__open" ${raw(f.open === "1" ? "selected" : "")}>Ouvertes</option>
         ${enumList("request_statuses").map((s) => html`<option value="${s.code}" ${raw(f.status === s.code ? "selected" : "")}>${s.label}</option>`)}</select>
       <select name="team"><option value="">Toutes équipes</option>${refs("team").map((t) => html`<option value="${t.code}" ${raw(f.team === t.code ? "selected" : "")}>${t.label}</option>`)}</select>
@@ -433,7 +641,7 @@
   route(/^\/demandes$/, "requests", async (_, params) => {
     const f = Object.keys(params).length ? params : S.filters.requests;
     S.filters.requests = f;
-    const list = await GET("/api/requests" + qs(f));
+    const [list] = await Promise.all([GET("/api/requests" + qs(f)), loadProjects()]);
     const tot = list.reduce((a, r) => ({ est: a.est + r.est_hours, spent: a.spent + r.spent_hours, cost: a.cost + r.cost }), { est: 0, spent: 0, cost: 0 });
     after(() => {
       bindFilters("#reqfilters", "requests", "#/demandes");
@@ -449,7 +657,7 @@
           <thead><tr><th>Réf.</th><th>Intitulé</th><th>Équipe</th><th>Service</th><th>Priorité</th><th>Statut</th><th>Souhaitée</th><th class="num">Heures</th><th class="num">Coût</th></tr></thead>
           <tbody>${list.map((r) => html`<tr data-href="#/demandes/${r.id}">
             <td class="mono small nowrap">${r.ref}</td>
-            <td><div class="title">${r.title}</div><div class="small muted">${r.requester}${r.assignee ? " → " + r.assignee : ""}</div></td>
+            <td><div class="title">${r.title}</div><div class="small">${projectLink(r)} <span class="muted">· ${r.requester}${r.assignee ? " → " + r.assignee : ""}</span></div></td>
             <td>${chip("team", r.team_code, true)}</td>
             <td class="small">${refLabel("service", r.service_code)}</td>
             <td>${prio(r.priority)}</td><td>${reqStatus(r.status)}</td>
@@ -473,7 +681,7 @@
   }
 
   route(/^\/demandes\/(\d+)$/, "requests", async ([id]) => {
-    const r = await GET(`/api/requests/${id}`);
+    const [r] = await Promise.all([GET(`/api/requests/${id}`), loadProjects()]);
     const trans = S.meta.enums.request_transitions[r.status] || [];
     const pctH = r.est_hours ? Math.min(100, (r.spent_hours / r.est_hours) * 100) : 0;
     const over = r.est_hours && r.spent_hours > r.est_hours;
@@ -500,7 +708,7 @@
       $("#btn-inv", m).addEventListener("click", () => requestToInvestment(r));
     });
     return html`
-      <div class="pagehead"><div><div class="eyebrow"><a href="#/demandes">Demandes</a> · <span class="mono">${r.ref}</span></div>
+      <div class="pagehead"><div><div class="eyebrow">${r.project_id ? html`<a href="#/projets/${r.project_id}">◆ ${r.project_title}</a>` : html`<a href="#/demandes">Demandes</a>`} · <span class="mono">${r.ref}</span></div>
         <h1>${r.title}</h1>
         <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">${reqStatus(r.status)} ${prio(r.priority)} ${chip("team", r.team_code)} ${r.is_late ? html`<span class="late small">⚠ en retard</span>` : ""}</div></div>
         <div class="pagehead__actions"><button class="btn" id="btn-edit">✎ Modifier</button><button class="btn btn--danger" id="btn-del">Supprimer</button></div></div>
@@ -530,6 +738,7 @@
         <div class="grid">
           <div class="card"><div class="card__head"><h2>Informations</h2></div>
             <dl class="props">
+              <dt>Projet</dt><dd>${projectLink(r)}</dd>
               <dt>Demandeur</dt><dd>${r.requester}${r.requester_email ? html`<br><a href="mailto:${r.requester_email}">${r.requester_email}</a>` : ""}</dd>
               <dt>Équipe</dt><dd>${refLabel("team", r.team_code)}</dd>
               <dt>Service</dt><dd>${refLabel("service", r.service_code)}</dd>
@@ -545,19 +754,19 @@
               <dt>Matière</dt><dd>${money2(r.material_cost)}</dd>
               <dt><strong>Total</strong></dt><dd><strong>${money2(r.cost)}</strong></dd>
             </dl></div>
-          <div class="card"><div class="card__head"><h2>Plan d'investissement</h2></div>
-            ${r.investments.length ? html`<ul class="linklist">${r.investments.map((i) => html`<li><a href="#/investissements/${i.id}">${i.ref}</a><span class="small">${i.title} · ${i.year}</span>${invStatus(i.status)}</li>`)}</ul>` : html`<p class="muted small">Cette demande révèle un besoin d'équipement ? Inscrivez-le au plan pluriannuel.</p>`}
-            <button class="btn btn--accent btn--sm" id="btn-inv" style="margin-top:.75rem">＋ Inscrire au plan d'investissement</button>
+          <div class="card card--quiet"><div class="card__head"><h3>Achat lié</h3></div>
+            ${r.investments.length ? html`<ul class="linklist">${r.investments.map((i) => html`<li><a href="#/investissements/${i.id}">${i.ref}</a><span class="small">${i.title} · ${i.year}</span>${invStatus(i.status)}</li>`)}</ul>` : html`<p class="muted small" style="margin:0">Cette demande révèle un besoin d'équipement ? Inscrivez-le au plan d'investissement.</p>`}
+            <button class="btn btn--sm" id="btn-inv" style="margin-top:.75rem">＋ Inscrire un achat</button>
           </div>
         </div>
       </div>`;
   });
 
   function editRequest(r) {
-    const fields = REQ_FIELDS();
+    const fields = REQ_FIELDS(r);
     // dans l'édition, les référentiels inactifs déjà utilisés restent sélectionnables
-    fields[1][0].options = optionsOf("team", true, r.team_code);
-    fields[1][1].options = optionsOf("service", true, r.service_code);
+    fields[2][0].options = optionsOf("team", true, r.team_code);
+    fields[2][1].options = optionsOf("service", true, r.service_code);
     fields.push([{ name: "spent_hours", label: "Heures passées (correction)", type: "number", step: "0.25", min: 0, help: "Normalement alimenté par le journal" }]);
     openModal({
       title: `Modifier ${r.ref}`, wide: true,
@@ -607,6 +816,7 @@
     for (let k = -2; k <= Math.max(8, S.meta.settings.plan_years_ahead + 3); k++) years.push({ code: y + k, label: String(y + k) });
     if (cur.year && !years.find((o) => o.code === cur.year)) years.push({ code: cur.year, label: String(cur.year) });
     return [
+      projectField(cur.project_id),
       { name: "title", label: "Intitulé de l'équipement", required: true, full: true },
       [
         { name: "year", label: "Année du plan", type: "select", required: true, noEmpty: true, options: years, default: y + 1 },
@@ -632,7 +842,7 @@
       { name: "justification", label: "Justification scientifique / technique", type: "textarea", full: true, rows: 5 },
     ];
   };
-  const INV_NAMES = ["title", "year", "category_code", "funding_code", "priority", "team_code", "service_code", "owner", "quantity", "unit_price_ht", "vat_rate", "expected_date", "supplier", "quote_ref", "justification"];
+  const INV_NAMES = ["project_id", "title", "year", "category_code", "funding_code", "priority", "team_code", "service_code", "owner", "quantity", "unit_price_ht", "vat_rate", "expected_date", "supplier", "quote_ref", "justification"];
 
   function amountPreview(form) {
     const el = $("#amountpreview", form);
@@ -658,7 +868,7 @@
   function requestToInvestment(r) {
     investmentModal({
       title: `Inscrire au plan — ${r.ref}`,
-      values: { title: r.title, team_code: r.team_code, service_code: r.service_code, owner: r.requester, year: S.meta.current_year + 1,
+      values: { project_id: r.project_id, title: r.title, team_code: r.team_code, service_code: r.service_code, owner: r.requester, year: S.meta.current_year + 1,
         justification: `Besoin issu de la demande atelier ${r.ref} (${r.requester}).\n\n${r.description || ""}`.trim() },
       submit: async (f) => {
         const inv = await api("POST", `/api/requests/${r.id}/to-investment`, readForm(f, INV_NAMES));
@@ -688,7 +898,7 @@
   route(/^\/investissements$/, "investments", async (_, params) => {
     const f = Object.keys(params).length ? params : S.filters.investments;
     S.filters.investments = f;
-    const list = await GET("/api/investments" + qs(f));
+    const [list] = await Promise.all([GET("/api/investments" + qs(f)), loadProjects()]);
     const planned = list.filter((i) => i.is_planned);
     const sum = (arr, k) => arr.reduce((s, i) => s + i[k], 0);
     after((m) => {
@@ -708,7 +918,7 @@
           <thead><tr><th>Réf.</th><th>Année</th><th>Équipement</th><th>Équipe</th><th>Catégorie</th><th>Financement</th><th>Prio.</th><th>Statut</th><th class="num">Montant HT</th><th class="num">Montant TTC</th></tr></thead>
           <tbody>${list.map((i) => html`<tr data-href="#/investissements/${i.id}" style="${i.is_planned ? "" : "opacity:.6"}">
             <td class="mono small nowrap">${i.ref}</td><td>${i.year}</td>
-            <td><div class="title">${i.title}</div><div class="small muted">${i.quantity > 1 ? i.quantity + " × " + money2(i.unit_price_ht) : ""} ${refLabel("service", i.service_code) !== "—" ? "· " + refLabel("service", i.service_code) : ""}</div></td>
+            <td><div class="title">${i.title}</div><div class="small">${i.project_id ? projectLink(i) : ""} <span class="muted">${i.quantity > 1 ? i.quantity + " × " + money2(i.unit_price_ht) : ""}</span></div></td>
             <td>${i.team_code ? chip("team", i.team_code, true) : html`<span class="muted small">mutualisé</span>`}</td>
             <td class="small">${refLabel("category", i.category_code)}</td>
             <td>${chip("funding", i.funding_code, true)}</td>
@@ -721,7 +931,7 @@
   });
 
   route(/^\/investissements\/(\d+)$/, "investments", async ([id]) => {
-    const [i, reqs] = await Promise.all([GET(`/api/investments/${id}`), GET("/api/requests")]);
+    const [i, reqs] = await Promise.all([GET(`/api/investments/${id}`), GET("/api/requests"), loadProjects()]);
     const linked = new Set(i.requests.map((r) => r.id));
     after((m) => {
       $("#btn-edit", m).addEventListener("click", () => investmentModal({
@@ -798,6 +1008,7 @@
             </dl><p class="small muted" style="margin:.6rem 0 0">Le plan est calculé en ${basis()} (modifiable dans Paramètres).</p></div>
           <div class="card"><div class="card__head"><h2>Informations</h2></div>
             <dl class="props">
+              <dt>Projet</dt><dd>${projectLink(i)}</dd>
               <dt>Catégorie</dt><dd>${refLabel("category", i.category_code)}</dd>
               <dt>Financement</dt><dd>${chip("funding", i.funding_code)}</dd>
               <dt>Équipe</dt><dd>${i.team_code ? refLabel("team", i.team_code) : "Mutualisé"}</dd>
@@ -1021,6 +1232,14 @@
   route(/^\/aide$/, "help", async () => html`
     <div class="pagehead"><div><div class="eyebrow">Aide</div><h1>Mode d'emploi</h1></div></div>
     <div class="grid grid--2">
+      <div class="card"><h2>Projets</h2>
+        <ol>
+          <li>Un <strong>projet</strong> regroupe tout ce qui concourt à une même réalisation (un banc, une manip, une rénovation) : ses demandes d'atelier, et éventuellement ses achats.</li>
+          <li>Créez le projet, puis ajoutez-y des demandes (« Nouvelle demande » depuis la fiche du projet) ou rattachez des demandes existantes.</li>
+          <li>La fiche du projet calcule l'<strong>avancement</strong> (demandes terminées), les heures passées et restantes, et le coût atelier.</li>
+          <li>Cycle : en préparation → en cours ⇄ en pause → terminé (ou abandonné, avec motif). Un projet clos n'accepte plus de nouvelles demandes.</li>
+        </ol>
+        <p class="small muted">Supprimer un projet ne supprime pas ses demandes : elles redeviennent « hors projet ».</p></div>
       <div class="card"><h2>Demandes d'atelier</h2>
         <ol>
           <li><strong>Créer</strong> une demande : équipe, service, type, description du besoin, date souhaitée.</li>
@@ -1029,7 +1248,8 @@
           <li>À la clôture, le <strong>coût complet</strong> = heures × taux horaire + matière est calculé.</li>
         </ol>
         <p class="small muted">Le « Suivi par statut » permet de faire glisser les cartes d'une colonne à l'autre. Les transitions incohérentes (ex. nouvelle → terminée) sont bloquées.</p></div>
-      <div class="card"><h2>Plan pluriannuel d'investissement</h2>
+      <div class="card"><h2>Investissements</h2>
+        <p class="small muted">Accessibles depuis la section repliée « Investissements » en bas du menu.</p>
         <ul>
           <li>Chaque <strong>ligne</strong> = un équipement, une année, une catégorie, un financement, un montant.</li>
           <li>Cycle : proposé → en arbitrage → validé → commandé → livré (ou reporté / refusé, avec motif).</li>

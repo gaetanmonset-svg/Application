@@ -7,8 +7,8 @@ from datetime import date
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from . import domain
-from .api import (ApiError, _create_investment, decorate_investment, decorate_request, get_settings,
-                  ref_map)
+from .api import (ApiError, _create_investment, attach_project, decorate_investment, decorate_request,
+                  get_settings, ref_map)
 from .db import SCHEMA_VERSION, get_db, now_iso, rows
 from .validation import ValidationError
 
@@ -46,11 +46,11 @@ def export_requests():
     s = get_settings()
     teams, services = _labels("team"), _labels("service")
     st, kinds, prio = dict(domain.REQUEST_STATUSES), dict(domain.REQUEST_KINDS), dict(domain.PRIORITIES)
-    data = [decorate_request(r, s) for r in rows(get_db().execute("SELECT * FROM requests ORDER BY ref"))]
-    header = ["Référence", "Titre", "Équipe", "Demandeur", "E-mail", "Service", "Type", "Priorité", "Statut",
+    data = attach_project([decorate_request(r, s) for r in rows(get_db().execute("SELECT * FROM requests ORDER BY ref"))])
+    header = ["Référence", "Projet", "Titre", "Équipe", "Demandeur", "E-mail", "Service", "Type", "Priorité", "Statut",
               "Responsable", "Date demande", "Date souhaitée", "Date fin", "Heures estimées", "Heures passées",
               "Coût matière", "Coût total", "Description"]
-    lines = [[r["ref"], r["title"], teams.get(r["team_code"], r["team_code"]), r["requester"],
+    lines = [[r["ref"], r["project_title"] or "", r["title"], teams.get(r["team_code"], r["team_code"]), r["requester"],
               r["requester_email"], services.get(r["service_code"], r["service_code"]),
               kinds.get(r["kind"], r["kind"]), prio.get(r["priority"], r["priority"]),
               st.get(r["status"], r["status"]), r["assignee"], r["date_requested"], r["date_wanted"],
@@ -248,8 +248,8 @@ def import_investments():
 
 # --- Sauvegarde complète ----------------------------------------------------
 
-TABLES = ["ref_items", "requests", "request_events", "investments", "investment_events",
-          "investment_requests", "budgets", "meta"]
+TABLES = ["ref_items", "projects", "project_events", "requests", "request_events", "investments",
+          "investment_events", "investment_requests", "budgets", "meta"]
 
 
 @bp.get("/export/backup.json")
@@ -295,6 +295,8 @@ def restore():
         bad = db.execute("PRAGMA foreign_key_check").fetchall()
         if bad:
             raise ApiError("Sauvegarde incohérente (références cassées)")
+        # une sauvegarde d'une version antérieure est mise au format courant
+        db.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
         db.commit()
     except ApiError:
         db.rollback()

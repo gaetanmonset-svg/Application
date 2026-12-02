@@ -131,6 +131,8 @@ def meta():
     out.update({
         "settings": get_settings(),
         "enums": {
+            "project_statuses": domain.as_dict(domain.PROJECT_STATUSES),
+            "project_open": sorted(domain.PROJECT_OPEN),
             "request_statuses": domain.as_dict(domain.REQUEST_STATUSES),
             "request_open": sorted(domain.REQUEST_OPEN),
             "request_transitions": {k: [c for c in domain.codes(domain.REQUEST_STATUSES) if c in v]
@@ -169,6 +171,8 @@ def _ref_usage(kind, code):
     db = get_db()
     col = {"team": "team_code", "service": "service_code", "funding": "funding_code", "category": "category_code"}[kind]
     n = 0
+    if kind == "team":
+        n += db.execute("SELECT COUNT(*) FROM projects WHERE team_code=?", (code,)).fetchone()[0]
     if kind in ("team", "service"):
         n += db.execute(f"SELECT COUNT(*) FROM requests WHERE {col}=?", (code,)).fetchone()[0]
     n += db.execute(f"SELECT COUNT(*) FROM investments WHERE {col}=?", (code,)).fetchone()[0]
@@ -246,6 +250,243 @@ def delete_ref(rid):
 
 
 # ---------------------------------------------------------------------------
+# Projets
+# ---------------------------------------------------------------------------
+
+def project_ref_map():
+    return {p["id"]: p for p in rows(get_db().execute("SELECT id, ref, title, status, team_code FROM projects"))}
+
+
+def check_project_id(v, data, current=None):
+    """Valide un champ project_id (identifiant existant ou vide = hors projet)."""
+    if v.partial and "project_id" not in data:
+        return
+    pid = data.get("project_id")
+    if pid in (None, ""):
+        v.out["project_id"] = None
+        return
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        v.errors["project_id"] = "Projet invalide"
+        return
+    p = row(get_db().execute("SELECT id, status FROM projects WHERE id=?", (pid,)))
+    if not p:
+        v.errors["project_id"] = "Projet introuvable"
+    elif p["status"] not in domain.PROJECT_OPEN and pid != current:
+        v.errors["project_id"] = "Ce projet est clos"
+    else:
+        v.out["project_id"] = pid
+
+
+def project_stats(pids, settings):
+    """Agrège demandes et achats par projet."""
+    db = get_db()
+    stats = {pid: {"requests_count": 0, "requests_open": 0, "requests_done": 0, "requests_late": 0,
+                   "est_hours": 0.0, "spent_hours": 0.0, "remaining_hours": 0.0, "workshop_cost": 0.0,
+                   "purchases": 0, "purchase_amount": 0.0, "purchase_committed": 0.0} for pid in pids}
+    if not pids:
+        return stats
+    marks = ",".join("?" * len(pids))
+    for r in rows(db.execute(f"SELECT * FROM requests WHERE project_id IN ({marks})", list(pids))):
+        r = decorate_request(r, settings)
+        s = stats[r["project_id"]]
+        if r["status"] in ("refusee", "annulee"):
+            continue
+        s["requests_count"] += 1
+        s["est_hours"] += r["est_hours"] or 0
+        s["spent_hours"] += r["spent_hours"] or 0
+        s["workshop_cost"] += r["cost"]
+        if r["is_open"]:
+            s["requests_open"] += 1
+            s["remaining_hours"] += max(0.0, (r["est_hours"] or 0) - (r["spent_hours"] or 0))
+            if r["is_late"]:
+                s["requests_late"] += 1
+        elif r["status"] == "terminee":
+            s["requests_done"] += 1
+    for i in rows(db.execute(f"SELECT * FROM investments WHERE project_id IN ({marks})", list(pids))):
+        i = decorate_investment(i, settings)
+        s = stats[i["project_id"]]
+        if not i["is_planned"]:
+            continue
+        s["purchases"] += 1
+        s["purchase_amount"] += i["amount"]
+        if i["is_committed"]:
+            s["purchase_committed"] += i["amount"]
+    for s in stats.values():
+        for k, val in s.items():
+            if isinstance(val, float):
+                s[k] = round(val, 2)
+        s["progress"] = round(100 * s["requests_done"] / s["requests_count"]) if s["requests_count"] else 0
+    return stats
+
+
+def decorate_project(p, stats):
+    p.update(stats.get(p["id"], {}))
+    p["is_open"] = p["status"] in domain.PROJECT_OPEN
+    today = date.today().isoformat()
+    p["is_late"] = bool(p["is_open"] and p.get("date_target") and p["date_target"] < today)
+    return p
+
+
+def validate_project(data, existing=None):
+    v = Validator(data, partial=existing is not None)
+    v.text("title", required=True, max_len=200)
+    v.text("description", max_len=10000)
+    v.choice("team_code", allowed_ref("team", existing and existing["team_code"]), required=False)
+    v.text("lead", max_len=120)
+    v.date("date_start")
+    v.date("date_target")
+    out = v.check()
+    start = out.get("date_start", existing and existing["date_start"])
+    target = out.get("date_target", existing and existing["date_target"])
+    if start and target and target < start:
+        raise ValidationError({"date_target": "Antérieure à la date de début"})
+    return out
+
+
+def log_project(pid, typ, text):
+    get_db().execute(
+        "INSERT INTO project_events(project_id, at, author, type, text) VALUES (?,?,?,?,?)",
+        (pid, now_iso(), author(), typ, text),
+    )
+
+
+def get_project_or_404(pid):
+    p = row(get_db().execute("SELECT * FROM projects WHERE id=?", (pid,)))
+    if not p:
+        raise ApiError("Projet introuvable", 404)
+    return p
+
+
+def project_detail(pid):
+    db = get_db()
+    s = get_settings()
+    p = decorate_project(get_project_or_404(pid), project_stats([pid], s))
+    p["events"] = rows(db.execute("SELECT * FROM project_events WHERE project_id=? ORDER BY at, id", (pid,)))
+    p["requests"] = [decorate_request(r, s) for r in rows(db.execute(
+        "SELECT * FROM requests WHERE project_id=? ORDER BY CASE WHEN status IN ('terminee','refusee','annulee') "
+        "THEN 1 ELSE 0 END, COALESCE(date_wanted,'9999'), id", (pid,)))]
+    p["investments"] = [decorate_investment(i, s) for i in rows(db.execute(
+        "SELECT * FROM investments WHERE project_id=? ORDER BY year, ref", (pid,)))]
+    return p
+
+
+@bp.get("/projects")
+def list_projects():
+    a = request.args
+    q, p = ["1=1"], []
+    if a.get("open") == "1":
+        q.append(f"status IN ({','.join('?' * len(domain.PROJECT_OPEN))})")
+        p += sorted(domain.PROJECT_OPEN)
+    if a.get("status"):
+        q.append("status=?")
+        p.append(a["status"])
+    if a.get("team"):
+        q.append("team_code=?")
+        p.append(a["team"])
+    if a.get("q"):
+        like = f"%{a['q'].strip()}%"
+        q.append("(title LIKE ? OR description LIKE ? OR ref LIKE ? OR lead LIKE ?)")
+        p += [like] * 4
+    order = ("CASE status WHEN 'actif' THEN 0 WHEN 'preparation' THEN 1 WHEN 'en_pause' THEN 2 "
+             "WHEN 'termine' THEN 3 ELSE 4 END, COALESCE(date_target,'9999'), ref")
+    data = rows(get_db().execute(f"SELECT * FROM projects WHERE {' AND '.join(q)} ORDER BY {order}", p))
+    stats = project_stats([d["id"] for d in data], get_settings())
+    return jsonify([decorate_project(d, stats) for d in data])
+
+
+@bp.post("/projects")
+def create_project():
+    out = validate_project(body())
+    s = get_settings()
+    ts = now_iso()
+    year = (out.get("date_start") or date.today().isoformat())[:4]
+    ref = next_ref("projects", s.get("project_prefix", "PRJ"), year)
+    cur = get_db().execute(
+        "INSERT INTO projects(ref, title, description, team_code, lead, status, date_start, date_target, "
+        "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (ref, out["title"], out.get("description", ""), out.get("team_code"), out.get("lead", ""),
+         "preparation", out.get("date_start"), out.get("date_target"), ts, ts))
+    log_project(cur.lastrowid, "created", "Projet créé")
+    get_db().commit()
+    return jsonify(project_detail(cur.lastrowid)), 201
+
+
+@bp.get("/projects/<int:pid>")
+def get_project(pid):
+    return jsonify(project_detail(pid))
+
+
+TRACKED_PROJ_FIELDS = {"title": "titre", "team_code": "équipe", "lead": "responsable",
+                       "date_start": "date de début", "date_target": "échéance", "description": "description"}
+
+
+@bp.put("/projects/<int:pid>")
+def update_project(pid):
+    cur = get_project_or_404(pid)
+    data = body()
+    if "status" in data and data["status"] != cur["status"]:
+        raise ApiError("Utilisez l'action de changement de statut", 400)
+    out = validate_project(data, existing=cur)
+    changes = [lbl for f, lbl in TRACKED_PROJ_FIELDS.items() if f in out and out[f] != cur[f]]
+    if out:
+        out["updated_at"] = now_iso()
+        sets = ", ".join(f"{k}=?" for k in out)
+        get_db().execute(f"UPDATE projects SET {sets} WHERE id=?", (*out.values(), pid))
+        if changes:
+            log_project(pid, "edit", "Modifié : " + ", ".join(changes))
+        get_db().commit()
+    return jsonify(project_detail(pid))
+
+
+@bp.post("/projects/<int:pid>/status")
+def change_project_status(pid):
+    cur = get_project_or_404(pid)
+    data = body()
+    new = data.get("status")
+    labels = dict(domain.PROJECT_STATUSES)
+    if new not in labels:
+        raise ValidationError({"status": "Statut inconnu"})
+    if new == cur["status"]:
+        return jsonify(project_detail(pid))
+    comment = str(data.get("comment") or "").strip()[:2000]
+    if new == "abandonne" and not comment:
+        raise ValidationError({"comment": "Un motif est obligatoire pour abandonner un projet"})
+    date_end = date.today().isoformat() if new in ("termine", "abandonne") else None
+    db = get_db()
+    db.execute("UPDATE projects SET status=?, date_end=?, updated_at=? WHERE id=?", (new, date_end, now_iso(), pid))
+    log_project(pid, "status", f"{labels[cur['status']]} → {labels[new]}" + (f" — {comment}" if comment else ""))
+    db.commit()
+    return jsonify(project_detail(pid))
+
+
+@bp.post("/projects/<int:pid>/events")
+def add_project_event(pid):
+    get_project_or_404(pid)
+    v = Validator(body())
+    v.text("text", required=True, max_len=5000)
+    out = v.check()
+    log_project(pid, "comment", out["text"])
+    get_db().commit()
+    return jsonify(project_detail(pid)), 201
+
+
+@bp.delete("/projects/<int:pid>")
+def delete_project(pid):
+    """Supprime le projet ; ses demandes et achats sont conservés (hors projet)."""
+    p = get_project_or_404(pid)
+    db = get_db()
+    for (rid,) in db.execute("SELECT id FROM requests WHERE project_id=?", (pid,)).fetchall():
+        log_request(rid, "link", f"Retirée du projet {p['ref']} (projet supprimé)")
+    db.execute("UPDATE requests SET project_id=NULL WHERE project_id=?", (pid,))
+    db.execute("UPDATE investments SET project_id=NULL WHERE project_id=?", (pid,))
+    db.execute("DELETE FROM projects WHERE id=?", (pid,))
+    db.commit()
+    return jsonify({"ok": True})
+
+
+# ---------------------------------------------------------------------------
 # Demandes d'atelier
 # ---------------------------------------------------------------------------
 
@@ -291,7 +532,18 @@ def validate_request(data, existing=None):
     if partial:
         # le temps passé se saisit normalement via le journal, mais on autorise la correction
         v.number("spent_hours", maximum=100000)
+    check_project_id(v, data, existing and existing.get("project_id"))
     return v.check()
+
+
+def attach_project(items):
+    """Ajoute project_ref / project_title aux demandes ou achats."""
+    pm = project_ref_map()
+    for it in items:
+        p = pm.get(it.get("project_id"))
+        it["project_ref"] = p["ref"] if p else None
+        it["project_title"] = p["title"] if p else None
+    return items
 
 
 @bp.get("/requests")
@@ -310,6 +562,12 @@ def list_requests():
         if a.get(key):
             q.append(f"{col}=?")
             p.append(a[key])
+    if a.get("project"):
+        if a["project"] == "_none":
+            q.append("project_id IS NULL")
+        else:
+            q.append("project_id=?")
+            p.append(a["project"])
     if a.get("q"):
         like = f"%{a['q'].strip()}%"
         q.append("(title LIKE ? OR description LIKE ? OR ref LIKE ? OR requester LIKE ? OR assignee LIKE ?)")
@@ -326,7 +584,7 @@ def list_requests():
     }.get(a.get("sort", "recent"), "created_at DESC, id DESC")
     s = get_settings()
     data = rows(get_db().execute(f"SELECT * FROM requests WHERE {' AND '.join(q)} ORDER BY {order}", p))
-    return jsonify([decorate_request(r, s) for r in data])
+    return jsonify(attach_project([decorate_request(r, s) for r in data]))
 
 
 def get_request_or_404(rid):
@@ -356,20 +614,22 @@ def create_request():
     ref = next_ref("requests", s["request_prefix"], out["date_requested"][:4])
     cols = ["ref", "title", "description", "team_code", "requester", "requester_email", "service_code",
             "kind", "priority", "assignee", "date_requested", "date_wanted", "est_hours", "material_cost",
-            "status", "created_at", "updated_at"]
+            "project_id", "status", "created_at", "updated_at"]
     vals = [ref, out["title"], out.get("description", ""), out["team_code"], out["requester"],
             out.get("requester_email", ""), out["service_code"], out["kind"], out["priority"],
             out.get("assignee", ""), out["date_requested"], out.get("date_wanted"),
-            out.get("est_hours", 0), out.get("material_cost", 0), "nouvelle", ts, ts]
+            out.get("est_hours", 0), out.get("material_cost", 0), out.get("project_id"), "nouvelle", ts, ts]
     cur = db.execute(f"INSERT INTO requests({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", vals)
     log_request(cur.lastrowid, "created", f"Demande créée par {out['requester']}")
+    if out.get("project_id"):
+        log_project(out["project_id"], "link", f"Demande {ref} ajoutée : {out['title']}")
     db.commit()
     return jsonify(request_detail(cur.lastrowid)), 201
 
 
 def request_detail(rid):
     db = get_db()
-    r = decorate_request(get_request_or_404(rid), get_settings())
+    r = attach_project([decorate_request(get_request_or_404(rid), get_settings())])[0]
     r["events"] = rows(db.execute("SELECT * FROM request_events WHERE request_id=? ORDER BY at, id", (rid,)))
     r["investments"] = rows(db.execute(
         "SELECT i.id, i.ref, i.title, i.year, i.status FROM investments i "
@@ -388,7 +648,18 @@ TRACKED_REQ_FIELDS = {
     "title": "titre", "team_code": "équipe", "service_code": "service", "kind": "type",
     "priority": "priorité", "assignee": "responsable", "date_wanted": "date souhaitée",
     "est_hours": "heures estimées", "material_cost": "coût matière", "spent_hours": "heures passées",
+    "project_id": "projet",
 }
+
+
+def log_project_move(kind, ref, title, old_pid, new_pid):
+    """Trace dans les projets concernés l'arrivée / le départ d'une demande ou d'un achat."""
+    if old_pid == new_pid:
+        return
+    if old_pid:
+        log_project(old_pid, "link", f"{kind} {ref} retiré(e) du projet")
+    if new_pid:
+        log_project(new_pid, "link", f"{kind} {ref} ajouté(e) : {title}")
 
 
 @bp.put("/requests/<int:rid>")
@@ -411,6 +682,8 @@ def update_request(rid):
         db.execute(f"UPDATE requests SET {sets} WHERE id=?", (*out.values(), rid))
         if changes:
             log_request(rid, "edit", "Modifié : " + ", ".join(changes))
+        if "project_id" in out:
+            log_project_move("Demande", cur["ref"], merged["title"], cur["project_id"], out["project_id"])
         db.commit()
     return jsonify(request_detail(rid))
 
@@ -487,6 +760,7 @@ def request_to_investment(rid):
         "team_code": data.get("team_code", r["team_code"]),
         "service_code": data.get("service_code", r["service_code"]),
         "owner": data.get("owner", r["requester"]),
+        "project_id": data.get("project_id", r["project_id"]),
         **{k: data[k] for k in ("year", "category_code", "funding_code", "quantity", "unit_price_ht",
                                 "vat_rate", "priority", "supplier", "quote_ref", "expected_date") if k in data},
     }
@@ -534,6 +808,7 @@ def validate_investment(data, existing=None):
     v.text("supplier", max_len=200)
     v.text("quote_ref", max_len=120)
     v.date("expected_date")
+    check_project_id(v, data, existing and existing.get("project_id"))
     return v.check()
 
 
@@ -551,14 +826,17 @@ def _create_investment(data, status="propose"):
     ref = next_ref("investments", s["invest_prefix"], out["year"])
     cols = ["ref", "title", "justification", "year", "team_code", "service_code", "category_code",
             "funding_code", "quantity", "unit_price_ht", "vat_rate", "priority", "status", "owner",
-            "supplier", "quote_ref", "expected_date", "created_at", "updated_at"]
+            "supplier", "quote_ref", "expected_date", "project_id", "created_at", "updated_at"]
     vals = [ref, out["title"], out.get("justification", ""), out["year"], out.get("team_code"),
             out.get("service_code"), out["category_code"], out["funding_code"], out["quantity"],
             out["unit_price_ht"], out["vat_rate"], out["priority"], status, out.get("owner", ""),
-            out.get("supplier", ""), out.get("quote_ref", ""), out.get("expected_date"), ts, ts]
+            out.get("supplier", ""), out.get("quote_ref", ""), out.get("expected_date"),
+            out.get("project_id"), ts, ts]
     cur = get_db().execute(
         f"INSERT INTO investments({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", vals)
     log_invest(cur.lastrowid, "created", "Ligne créée")
+    if out.get("project_id"):
+        log_project(out["project_id"], "link", f"Achat {ref} ajouté : {out['title']}")
     return cur.lastrowid
 
 
@@ -571,7 +849,7 @@ def get_investment_or_404(iid):
 
 def investment_detail(iid):
     db = get_db()
-    i = decorate_investment(get_investment_or_404(iid), get_settings())
+    i = attach_project([decorate_investment(get_investment_or_404(iid), get_settings())])[0]
     i["events"] = rows(db.execute("SELECT * FROM investment_events WHERE investment_id=? ORDER BY at, id", (iid,)))
     i["requests"] = rows(db.execute(
         "SELECT r.id, r.ref, r.title, r.status, r.team_code FROM requests r "
@@ -600,7 +878,7 @@ def list_investments():
         q.append(f"status IN ({','.join('?' * len(sts))})")
         p += sts
     for key, col in (("team", "team_code"), ("service", "service_code"), ("funding", "funding_code"),
-                     ("category", "category_code"), ("priority", "priority")):
+                     ("category", "category_code"), ("priority", "priority"), ("project", "project_id")):
         if a.get(key):
             if a[key] == "_none":
                 q.append(f"{col} IS NULL")
@@ -614,7 +892,7 @@ def list_investments():
     s = get_settings()
     data = rows(get_db().execute(
         f"SELECT * FROM investments WHERE {' AND '.join(q)} ORDER BY year, priority, ref", p))
-    return jsonify([decorate_investment(i, s) for i in data])
+    return jsonify(attach_project([decorate_investment(i, s) for i in data]))
 
 
 @bp.post("/investments")
@@ -638,6 +916,7 @@ TRACKED_INV_FIELDS = {
     "category_code": "catégorie", "funding_code": "financement", "quantity": "quantité",
     "unit_price_ht": "prix unitaire", "vat_rate": "TVA", "priority": "priorité",
     "supplier": "fournisseur", "quote_ref": "devis", "expected_date": "date prévue", "owner": "porteur",
+    "project_id": "projet",
 }
 
 
@@ -662,6 +941,8 @@ def update_investment(iid):
         db.execute(f"UPDATE investments SET {sets} WHERE id=?", (*out.values(), iid))
         if changes:
             log_invest(iid, "edit", "Modifié : " + ", ".join(changes))
+        if "project_id" in out:
+            log_project_move("Achat", cur["ref"], out.get("title", cur["title"]), cur["project_id"], out["project_id"])
         db.commit()
     return jsonify(investment_detail(iid))
 
@@ -714,7 +995,11 @@ def duplicate_investment(iid):
     data = request.get_json(silent=True) or {}
     payload = {k: cur[k] for k in ("title", "justification", "year", "team_code", "service_code",
                                    "category_code", "funding_code", "quantity", "unit_price_ht",
-                                   "vat_rate", "priority", "owner", "supplier", "quote_ref")}
+                                   "vat_rate", "priority", "owner", "supplier", "quote_ref", "project_id")}
+    if payload["project_id"] and not get_db().execute(
+            f"SELECT 1 FROM projects WHERE id=? AND status IN ({','.join('?' * len(domain.PROJECT_OPEN))})",
+            (payload["project_id"], *sorted(domain.PROJECT_OPEN))).fetchone():
+        payload["project_id"] = None
     if "year" in data:
         payload["year"] = data["year"]
     # on tolère les référentiels désactivés pour une copie fidèle
@@ -947,8 +1232,28 @@ def dashboard():
         [r for r in open_r if r["priority"] in ("urgente", "haute") or r["is_late"]],
         key=lambda r: (0 if r["priority"] == "urgente" else 1, r.get("date_wanted") or "9999"),
     )[:8]
+    attach_project(urgent)
+    projs = rows(db.execute(
+        f"SELECT * FROM projects WHERE status IN ({','.join('?' * len(domain.PROJECT_OPEN))})",
+        sorted(domain.PROJECT_OPEN)))
+    pstats = project_stats([p["id"] for p in projs], s)
+    projs = [decorate_project(p, pstats) for p in projs]
+    projs.sort(key=lambda p: ({"actif": 0, "preparation": 1, "en_pause": 2}.get(p["status"], 3),
+                              -p["requests_late"], p.get("date_target") or "9999"))
+    done_projects = db.execute("SELECT COUNT(*) FROM projects WHERE status='termine' AND substr(date_end,1,4)=?",
+                               (str(y),)).fetchone()[0]
+    no_project = sum(1 for r in open_r if not r.get("project_id"))
     return jsonify({
         "year": y,
+        "projects": {
+            "open": len(projs),
+            "active": sum(1 for p in projs if p["status"] == "actif"),
+            "late": sum(1 for p in projs if p["is_late"] or p["requests_late"]),
+            "done_year": done_projects,
+            "remaining_hours": round(sum(p["remaining_hours"] for p in projs), 1),
+            "requests_without_project": no_project,
+            "list": projs,
+        },
         "requests": {
             "open": len(open_r),
             "new": by_status.get("nouvelle", 0),
@@ -960,7 +1265,8 @@ def dashboard():
                                 for k, v in load.items()},
             "by_team_year": {k: {kk: round(vv, 2) for kk, vv in v.items()} for k, v in team_year.items()},
             "attention": [{k: r[k] for k in ("id", "ref", "title", "priority", "status", "team_code",
-                                              "service_code", "date_wanted", "is_late")} for r in urgent],
+                                              "service_code", "date_wanted", "is_late", "project_id",
+                                              "project_title")} for r in urgent],
         },
         "investments": {
             "planned": round(sum(i["amount"] for i in invs if i["is_planned"]), 2),

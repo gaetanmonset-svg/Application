@@ -21,7 +21,7 @@ def test_meta_contains_branding_refs_and_enums(client):
 
 def test_theme_css_uses_palette(client):
     css = client.get("/theme.css").get_data(as_text=True)
-    assert "--primary:#1a3d8f" in css and "linear-gradient" in css
+    assert "--primary:#1747c9" in css and "linear-gradient" in css
 
 
 def test_index_and_spa_fallback(client):
@@ -315,7 +315,7 @@ def test_demo_seed_not_applied_twice(tmp_path):
 def test_csv_exports(demo_client):
     r = demo_client.get("/api/export/requests.csv")
     t = r.get_data(as_text=True)
-    assert r.mimetype == "text/csv" and t.startswith("﻿Référence;Titre")
+    assert r.mimetype == "text/csv" and t.startswith("﻿Référence;Projet;Titre")
     assert "Systèmes Quantiques" in t
     t = demo_client.get("/api/export/investments.csv").get_data(as_text=True)
     assert "Prix unitaire HT" in t and "Centre d'usinage" in t
