@@ -1,0 +1,46 @@
+{
+  "_comment": "Modèle neutre : copiez ce fichier, adaptez-le, puis lancez avec ATELIER_CONFIG=config/mon-labo.json",
+  "branding": {
+    "app_name": "Atelier",
+    "org_short": "MONLABO",
+    "org_name": "Mon laboratoire",
+    "org_parent": "Tutelle 1 · Tutelle 2",
+    "tagline": "Demandes d'atelier & plan d'investissement",
+    "logo_text": "ML",
+    "logo_url": null,
+    "palette": {
+      "ink": "#1d2430",
+      "primary": "#2f5d50",
+      "primary_ink": "#ffffff",
+      "accent": "#d9480f",
+      "bg": "#f5f6f4",
+      "surface": "#ffffff",
+      "spectrum": ["#2f5d50", "#5c940d", "#e67700", "#d9480f", "#862e9c"]
+    }
+  },
+  "settings": {
+    "hourly_rate": 45.0,
+    "vat_rate": 20.0,
+    "currency": "EUR",
+    "plan_years_ahead": 3,
+    "request_prefix": "DEM",
+    "invest_prefix": "INV"
+  },
+  "referentials": {
+    "team": [
+      {"code": "EQ1", "label": "Équipe 1", "color": "#2f5d50"},
+      {"code": "EQ2", "label": "Équipe 2", "color": "#e67700"}
+    ],
+    "service": [
+      {"code": "ATELIER", "label": "Atelier", "color": "#2f5d50"}
+    ],
+    "funding": [
+      {"code": "DOTATION", "label": "Dotation", "color": "#2f5d50"},
+      {"code": "PROJETS", "label": "Projets", "color": "#e67700"}
+    ],
+    "category": [
+      {"code": "EQUIP", "label": "Équipement", "color": "#2f5d50"},
+      {"code": "AUTRE", "label": "Autre", "color": "#868e96"}
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "branding": {
+    "app_name": "Atelier PhLAM",
+    "org_short": "PhLAM",
+    "org_name": "Laboratoire de Physique des Lasers, Atomes et Molécules",
+    "org_parent": "UMR 8523 · CNRS · Université de Lille",
+    "tagline": "Demandes d'atelier & plan pluriannuel d'investissement",
+    "logo_text": "PhLAM",
+    "logo_url": null,
+    "palette": {
+      "ink": "#0b1d3a",
+      "primary": "#1a3d8f",
+      "primary_ink": "#ffffff",
+      "accent": "#e8590c",
+      "bg": "#f4f6fa",
+      "surface": "#ffffff",
+      "spectrum": ["#6d3fd1", "#1a3d8f", "#0c8599", "#2b8a3e", "#f59f00", "#e8590c", "#c2255c"]
+    }
+  },
+  "settings": {
+    "hourly_rate": 50.0,
+    "vat_rate": 20.0,
+    "currency": "EUR",
+    "plan_years_ahead": 4,
+    "request_prefix": "ATL",
+    "invest_prefix": "INV"
+  },
+  "referentials": {
+    "team": [
+      {"code": "SQ",    "label": "Systèmes Quantiques (atomes froids)",        "color": "#6d3fd1"},
+      {"code": "DYSCO", "label": "Dynamique des Systèmes Complexes",           "color": "#e8590c"},
+      {"code": "PHOT",  "label": "Photonique",                                 "color": "#c2255c"},
+      {"code": "PCMT",  "label": "Physico-Chimie Moléculaire Théorique",       "color": "#2b8a3e"},
+      {"code": "PMI",   "label": "Physique Moléculaire aux Interfaces",        "color": "#0c8599"},
+      {"code": "COMMUN","label": "Services communs / Direction",               "color": "#5c6b80"}
+    ],
+    "service": [
+      {"code": "MECA",  "label": "Atelier de mécanique",                       "color": "#1a3d8f"},
+      {"code": "ELEC",  "label": "Électronique & Informatique",                "color": "#f59f00"},
+      {"code": "OPTI",  "label": "Optique & Instrumentation",                  "color": "#0c8599"}
+    ],
+    "funding": [
+      {"code": "CNRS",  "label": "CNRS (dotation)",                            "color": "#1a3d8f"},
+      {"code": "ULILLE","label": "Université de Lille",                        "color": "#c2255c"},
+      {"code": "CPER",  "label": "CPER (État-Région)",                         "color": "#2b8a3e"},
+      {"code": "REGION","label": "Région Hauts-de-France",                     "color": "#0c8599"},
+      {"code": "ANR",   "label": "ANR",                                        "color": "#6d3fd1"},
+      {"code": "EUROPE","label": "Europe (ERC, Horizon, FEDER)",               "color": "#f59f00"},
+      {"code": "PROPRES","label": "Ressources propres / contrats",             "color": "#5c6b80"}
+    ],
+    "category": [
+      {"code": "MACHINE", "label": "Machine-outil",                            "color": "#1a3d8f"},
+      {"code": "MESURE",  "label": "Instrumentation de mesure",                "color": "#0c8599"},
+      {"code": "OPTLAS",  "label": "Optique / laser",                          "color": "#c2255c"},
+      {"code": "ELECINF", "label": "Électronique / informatique",              "color": "#f59f00"},
+      {"code": "VIDE",    "label": "Vide & cryogénie",                         "color": "#6d3fd1"},
+      {"code": "OUTIL",   "label": "Outillage & consommables durables",        "color": "#2b8a3e"},
+      {"code": "LOGICIEL","label": "Logiciel / licence",                       "color": "#e8590c"},
+      {"code": "INFRA",   "label": "Infrastructure / sécurité",                "color": "#5c6b80"}
+    ]
+  }
+}
